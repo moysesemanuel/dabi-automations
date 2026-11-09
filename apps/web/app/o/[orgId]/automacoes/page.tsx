@@ -4,18 +4,16 @@ import { apiGet } from "@/lib/api";
 import type { Account, Automation, MediaItem, Overview } from "@/lib/types";
 import { canWrite } from "@/lib/types";
 import { roleIn } from "@/lib/org";
-import { AutomationDialog, type MediaOption } from "@/components/automation-dialog";
+import { AutomationDialog } from "@/components/automation-dialog";
 import { StatusToggle } from "@/components/status-toggle";
 import { SendingNotice } from "@/components/sending-notice";
-import { createAutomation, setAutomationStatus, updateAutomation } from "./actions";
+import { setAutomationStatus, updateAutomation } from "./actions";
 
 export const metadata: Metadata = { title: "Automações" };
 
-const mediaLabel = (m: MediaItem) => (m.caption ? m.caption.replace(/\s+/g, " ").slice(0, 60) : `Publicação ${m.providerMediaId}`);
-
-export default async function AutomationsPage({ params, searchParams }: { params: Promise<{ orgId: string }>; searchParams: Promise<{ publicacao?: string }> }) {
+export default async function AutomationsPage({ params, searchParams }: { params: Promise<{ orgId: string }>; searchParams: Promise<{ publicacao?: string; salva?: string }> }) {
   const { orgId } = await params;
-  const { publicacao } = await searchParams;
+  const { publicacao, salva } = await searchParams;
   const [role, automations, accounts, media, overview] = await Promise.all([
     roleIn(orgId),
     apiGet<Automation[]>(`/orgs/${orgId}/automations`),
@@ -24,16 +22,16 @@ export default async function AutomationsPage({ params, searchParams }: { params
     apiGet<Overview>(`/orgs/${orgId}/overview`),
   ]);
   const writable = canWrite(role);
-  const options: MediaOption[] = media.map((m) => ({ id: m.id, socialAccountId: m.socialAccountId, label: mediaLabel(m) }));
   const canCreate = writable && accounts.length > 0 && media.length > 0;
 
   return (
     <>
       <div className="page-head">
         <div><h1>Automações</h1><p>O que acontece quando alguém comenta uma palavra-chave.</p></div>
-        {canCreate && <AutomationDialog mode="create" action={createAutomation.bind(null, orgId)} accounts={accounts} media={options} defaultMediaId={publicacao} defaultOpen={Boolean(publicacao)} triggerLabel="Nova automação" />}
+        {canCreate && <Link className="btn primary" href={`/o/${orgId}/automacoes/nova${publicacao ? `?publicacao=${encodeURIComponent(publicacao)}` : ""}`}>Nova automação</Link>}
       </div>
 
+      {salva && <p className="alert ok" role="status">Automação salva como {salva === "ativa" ? "ativa" : "desativada"}.</p>}
       <SendingNotice sending={overview.sending} />
       {!writable && <p className="alert">Você pode ver as automações, mas só administradores podem criar ou alterar.</p>}
 
