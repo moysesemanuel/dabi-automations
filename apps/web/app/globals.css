@@ -524,3 +524,13 @@ tr.is-hidden td { opacity: .55; }
 .asub-layout { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .asub-layout { grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; } .asub-content { max-inline-size: 96rem; } }
 .al-folder { justify-self: start; inline-size: min(100%, 16rem); padding: .6rem 1rem; border: 1px dashed var(--accent); border-radius: 9px; background: transparent; color: var(--accent); font: inherit; opacity: .7; cursor: not-allowed; } .al-folder small { color: var(--muted); }
+
+/* Seletor com popup */
+.psel { position: relative; }
+.psel-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: .75rem; min-inline-size: 12rem; padding: .55rem .8rem; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.psel-btn.muted-val { color: var(--muted); } .psel-btn svg { inline-size: 1rem; block-size: 1rem; color: var(--muted); flex: none; }
+.psel-pop { position: absolute; inset-block-start: calc(100% + .35rem); inset-inline-start: 0; z-index: 20; min-inline-size: 100%; inline-size: max-content; max-inline-size: 20rem; padding: .35rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .12); display: grid; }
+.psel-opt { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .6rem .7rem; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.psel-opt:hover, .psel-opt:focus-visible { background: var(--surface-2); }
+.psel-opt.grp { color: var(--muted); font-size: .875rem; } .psel-opt.ind { padding-inline-start: 1.5rem; }
+.al-filters .srch { min-inline-size: 12rem; }

@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Automation } from "@/lib/types";
 import { AutomationDialog } from "@/components/automation-dialog";
+import { PopupSelect } from "@/components/popup-select";
 import { StatusToggle } from "@/components/status-toggle";
 import { timeAgo } from "@/lib/format";
 import type { FormState } from "@/app/o/[orgId]/(shell)/automacoes/actions";
@@ -14,48 +15,59 @@ export interface AutomationRow { a: Automation; update: Action; toggle: ToggleAc
 /** Lista no estilo "cartões": estado em destaque, busca e filtro por estado (no navegador; poucos itens). */
 export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]; writable: boolean; base: string }) {
   const [q, setQ] = useState("");
-  const [st, setSt] = useState<"ALL" | "ACTIVE" | "PAUSED">("ALL");
-  const [kind, setKind] = useState<"ALL" | "TEXT" | "BUTTON" | "PUBLIC">("ALL");
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  const [trg, setTrg] = useState<"" | "instagram" | "comment">("");
+  const [active, setActive] = useState(false);
+  // Todas as automações de hoje são do Instagram e disparam por comentário: o filtro de gatilho aceita os dois níveis.
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return rows.filter(({ a }) => (st === "ALL" || a.status === st) && (kind === "ALL" || (kind === "PUBLIC" ? a.publicReplyEnabled : a.dmEnabled && a.replyFormat === kind)) && (!t || a.keyword.toLowerCase().includes(t) || a.replyMessage.toLowerCase().includes(t)));
-  }, [rows, q, st, kind]);
+    return rows.filter(({ a }) => (!active || a.status === "ACTIVE") && (!t || a.keyword.toLowerCase().includes(t) || a.replyMessage.toLowerCase().includes(t)));
+  }, [rows, q, active]);
 
   return (
     <>
       <div className="al-filters" role="search">
-        <div className="al-search"><label htmlFor="al-q" className="sr-only">Pesquisar automações</label>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input id="al-q" type="search" placeholder="Pesquisar todas as automações" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="field"><label htmlFor="al-st" className="sr-only">Estado</label>
-          <select id="al-st" value={st} onChange={(e) => setSt(e.target.value as typeof st)}>
-            <option value="ALL">Qualquer estado</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Pausadas</option>
-          </select></div>
-        <div className="field"><label htmlFor="al-trg" className="sr-only">Gatilho</label>
-          <select id="al-trg" defaultValue="comment">
-            <option value="comment">Comentário em publicação</option>
-          </select></div>
-        <div className="field"><label htmlFor="al-kind" className="sr-only">Resposta</label>
-          <select id="al-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            <option value="ALL">Qualquer resposta</option><option value="TEXT">DM com texto</option><option value="BUTTON">DM com botão</option><option value="PUBLIC">Resposta pública</option>
-          </select></div>
+        {open || q ? (
+          <label className="srch open">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input ref={input} type="search" placeholder="Pesquisar todas as automações" aria-label="Pesquisar automações" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => { if (!q) setOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setQ(""); setOpen(false); } }} />
+          </label>
+        ) : (
+          <button type="button" className="srch" onClick={() => setOpen(true)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>Pesquisar
+          </button>
+        )}
+        <PopupSelect label="Gatilho" muted={!trg} buttonText={trg === "comment" ? "Comentários na publicação" : trg === "instagram" ? "Gatilhos do Instagram" : "Qualquer gatilho"}
+          options={[
+            { value: "instagram", label: "Gatilhos do Instagram", group: true, checked: trg !== "" },
+            { value: "comment", label: "Comentários na publicação", indent: true, checked: trg !== "" },
+          ]}
+          onPick={(v) => setTrg((cur) => (cur === v ? "" : (v as "instagram" | "comment")))} />
+        <PopupSelect label="Estado do gatilho" muted={!active} buttonText={active ? "Há gatilhos ativos" : "Estados variados do gatilho"}
+          options={[
+            { value: "all", label: "Estados variados do gatilho", checked: !active },
+            { value: "active", label: "Há gatilhos ativos", checked: active },
+          ]}
+          onPick={(v) => setActive(v === "active")} />
         <span className="muted nowrap" aria-live="polite">{shown.length} de {rows.length}</span>
       </div>
       <button type="button" className="al-folder" disabled title="Pastas ainda não estão disponíveis">+ Nova pasta <small>(em breve)</small></button>
 
       {shown.length === 0 ? (
-        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setSt("ALL"); setKind("ALL"); }}>Limpar filtros</button></div>
+        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setTrg(""); setActive(false); }}>Limpar filtros</button></div>
       ) : (
         <>
           <div className="al-head" aria-hidden="true"><span>Nome</span><span>Execuções</span><span>CTR</span><span>Modificado</span></div>
           <ul className="al-rows">
             {shown.map(({ a, update, toggle }) => {
-              const active = a.status === "ACTIVE";
+              const on = a.status === "ACTIVE";
               return (
                 <li key={a.id} className="al-row">
                   <div className="al-name">
                     <div className="al-title">
-                      <span className={`al-tag ${active ? "live" : ""}`}>{active ? "ATIVA" : "PAUSADA"}</span>
+                      <span className={`al-tag ${on ? "live" : ""}`}>{on ? "ATIVA" : "PAUSADA"}</span>
                       <Link className="arow-title" href={`${base}/${a.id}`}><strong>{a.keyword}</strong><span className="sr-only"> — ver detalhes</span></Link>
                     </div>
                     <p className="al-trigger">
@@ -74,7 +86,7 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
                     {writable && (
                       <div className="row">
                         <AutomationDialog mode="edit" action={update} initial={a} triggerLabel="Editar" triggerClass="btn small" ariaLabel={`Editar automação ${a.keyword}`} />
-                        <StatusToggle what={a.keyword} active={active} action={toggle} />
+                        <StatusToggle what={a.keyword} active={on} action={toggle} />
                       </div>
                     )}
                   </div>
