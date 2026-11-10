@@ -111,7 +111,7 @@ describe.skipIf(Boolean(missing))("restauração de backup: reconciliação de t
   it("reconciliação: tombstones recriados, registros ressuscitados reexcluídos, verificação OK e bloqueio liberado; depois, a reingestão é descartada", async () => {
     const { ledger } = await scenario();
     const out = await reconcileAndRelease(prisma, ledger);
-    expect(out.verify).toEqual({ ok: true, missingTombstones: [], resurrected: [], unreappliedTransitions: [] });
+    expect(out.verify).toEqual({ ok: true, plannedOnly: [], missingTombstones: [], resurrected: [], unreappliedTransitions: [] });
     expect(out.released).toBe(true);
     expect(await isRestoreHoldOn(prisma)).toBe(false);
     expect(out.reconcile!.tombstonesRecreated).toBe(3);
@@ -189,13 +189,14 @@ describe.skipIf(Boolean(missing))("restauração de backup: reconciliação de t
     expect(await prisma.messageDelivery.count({ where: { commentId: "rest-b" } })).toBe(1); // dados atuais não são tocados
   });
 
-  it("intenção sem confirmação (queda entre o registro e o commit) só ADICIONA proteção: cria o tombstone e reexclui o que existir", async () => {
+  it("intenção sem confirmação (queda entre o registro e o commit) NUNCA exclui: só cria o tombstone PROTETOR e deixa os registros como estão", async () => {
     await dataset();
     const l = new FileLedger(ledgerPath);
     await l.intent({ runId: "interrompida", ttlSeconds: 180 * 86400, items: [{ commentId: "rest-c", event: false, records: true }] });
     const rep = await reconcileFromLedger(prisma, l);
-    expect(rep.tombstonesRecreated).toBe(1);
+    expect(rep.plannedOnlyProtected).toBe(1); expect(rep.rowsReDeleted).toEqual({ events: 0, deliveries: 0, replies: 0 });
     expect(await prisma.idempotencyTombstone.findUnique({ where: { commentId: "rest-c" } })).not.toBeNull();
+    expect(await prisma.messageDelivery.count({ where: { commentId: "rest-c" } })).toBe(1);
   });
 
   it("o registro durável contém só IDs de comentário, flags, TTL, data e ID da execução (sem texto, autor, token nem payload)", async () => {
@@ -204,7 +205,7 @@ describe.skipIf(Boolean(missing))("restauração de backup: reconciliação de t
     expect(raw).not.toMatch(/LINK|"from"|username|"text"|payload|token|EAA/i); // fromStatus/fromAttempts são estados de origem de transições, não dados de comentário
     const lines = new FileLedger(ledgerPath).read();
     expect(lines.length).toBeGreaterThan(0);
-    for (const l of lines) expect(Object.keys(l).filter((k) => k !== "transitions").sort()).toEqual(["at", "hash", "items", "phase", "prev", "runId", "seq", "ttlSeconds"]);
+    for (const l of lines) expect(Object.keys(l).filter((k) => k !== "transitions" && k !== "ref").sort()).toEqual(["at", "hash", "items", "phase", "prev", "runId", "seq", "ttlSeconds"]);
   });
 
   it("cada execução registra intenção ANTES e confirmação DEPOIS, em sequência estritamente crescente e com a cadeia íntegra", async () => {

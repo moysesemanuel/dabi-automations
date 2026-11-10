@@ -14,14 +14,16 @@
 import { RETENTION_DEFAULTS, cutoff, planUnit, type UnitAction, type UnitSnapshot, type RecordSnap } from "./rules";
 import { LeaseLostError, acquireLease, assertLeaseInTx, releaseLease, startHeartbeat, type LeaseHandle } from "./lease";
 import { purgeCommentUnit } from "./purge";
+import { checkLedgerGate, resolvePendingIntents } from "./ledger-gate";
+import { unresolvedIntents, type FileLedger } from "./ledger";
 import type { RetentionPlan } from "./authorization";
 import type { DeliveryState } from "../delivery-expiry";
 
 export interface LedgerItem { commentId: string; event: boolean; records: boolean }
 export interface LedgerTransition { commentId: string; target: "dm" | "pub"; to: "CANCELED" | "UNKNOWN"; fromStatus: string; fromAttempts: number }
-export interface LedgerEntry { runId: string; items: LedgerItem[]; ttlSeconds: number; transitions?: LedgerTransition[] }
+export interface LedgerEntry { runId: string; items: LedgerItem[]; ttlSeconds: number; transitions?: LedgerTransition[]; /** seq da intenção que esta confirmação/cancelamento resolve */ ref?: number }
 /** Registro durável e independente do banco operacional. `intent` ANTES da transação, `done` DEPOIS do commit. */
-export interface LedgerLike { intent(e: LedgerEntry): Promise<void>; done(e: LedgerEntry): Promise<void>; head?(): Promise<{ seq: number; hash: string } | null> }
+export interface LedgerLike { intent(e: LedgerEntry): Promise<number | void>; done(e: LedgerEntry): Promise<void>; abort?(e: LedgerEntry): Promise<void>; head?(): Promise<{ seq: number; hash: string } | null>; hashAt?(seq: number): Promise<string | null> }
 
 export interface ExecDeps {
   prisma: any;
@@ -45,15 +47,17 @@ export interface RunCounts {
   actions: { none: number; defer: number; transition: number; close_review: number; overdue_review: number; purge: number };
   deferredReasons: Record<string, number>;
   rows: { transitionsCanceled: number; transitionsUnknown: number; closedReview: number; purgedEvents: number; purgedDeliveries: number; purgedReplies: number; tombstonesExpired: number; invitations: number; auditLogs: number; retentionRuns: number };
-  skipped: { stale: number; busy: number; ledgerBlocked: number };
+  skipped: { stale: number; busy: number; ledgerBlocked: number; ledgerDoneFailed: number };
   capped: boolean;
+  /** estado do registro durável visto no início da execução (dry-run também informa, sem gravar nada) */
+  ledger?: { gate: string; unresolvedIntents: number; recovered?: { confirmed: number; aborted: number; ambiguous: number } };
 }
 export interface RunReport { runId: string; mode: "DRY_RUN" | "EXECUTE"; status: "COMPLETED" | "PARTIAL" | "FAILED" | "ABORTED"; abortReason?: string; counts: RunCounts; batches: number[]; sampleInternalIds: string[] }
 
 const emptyCounts = (): RunCounts => ({
   scanned: 0, actions: { none: 0, defer: 0, transition: 0, close_review: 0, overdue_review: 0, purge: 0 }, deferredReasons: {},
   rows: { transitionsCanceled: 0, transitionsUnknown: 0, closedReview: 0, purgedEvents: 0, purgedDeliveries: 0, purgedReplies: 0, tombstonesExpired: 0, invitations: 0, auditLogs: 0, retentionRuns: 0 },
-  skipped: { stale: 0, busy: 0, ledgerBlocked: 0 }, capped: false,
+  skipped: { stale: 0, busy: 0, ledgerBlocked: 0, ledgerDoneFailed: 0 }, capped: false,
 });
 
 type Planned = { snap: UnitSnapshot; actions: UnitAction[]; ids: string[] };
@@ -127,21 +131,33 @@ export async function runRetention(deps: ExecDeps, plan: Extract<RetentionPlan, 
     return { runId: run.id, mode: execute ? "EXECUTE" : "DRY_RUN", status, abortReason, counts, batches, sampleInternalIds: samples };
   };
   const samples: string[] = [];
+  const gateView = { head: async () => (await deps.ledger!.head!()) ?? null, hashAt: async (n: number) => (deps.ledger!.hashAt ? deps.ledger!.hashAt(n) : undefined as any) };
+  const canRecover = (l: LedgerLike) => typeof (l as any).read === "function" && typeof l.abort === "function" && Boolean(l.head);
+  let doneFailure = "";
 
   let lease: LeaseHandle | null = null; let hb: { stop: () => void } | null = null; let lost = "";
   try {
     if (execute) {
       // Depois de uma RESTAURAÇÃO o banco pode estar atrás do registro durável: sem reconciliar, tombstones criados depois do backup
-      // não existem. Recusa executar até a reconciliação (ver restore.ts). O gate compara o head do ledger com o último head gravado.
+      // não existem. Recusa executar até a reconciliação (ver restore.ts). O gate também recusa registro truncado/substituído e bloqueio ligado.
       if (deps.ledger?.head) {
-        const head = await deps.ledger.head();
-        const last = await prisma.retentionRun.findFirst({ where: { mode: "EXECUTE", status: { in: ["COMPLETED", "PARTIAL"] } }, orderBy: { startedAt: "desc" }, select: { counts: true } });
-        const known = Number((last?.counts as any)?.ledgerHead?.seq ?? 0);
-        if (head && head.seq > known) return await finish("ABORTED", `o registro durável (seq ${head.seq}) está à frente do banco (seq ${known}): reconciliar após restauração antes de executar`);
+        const g = await checkLedgerGate(prisma, gateView);
+        counts.ledger = { gate: g.status, unresolvedIntents: 0 };
+        if (!g.ok) return await finish("ABORTED", g.reason);
       }
       lease = await acquireLease(prisma, deps.owner ?? `retention-${process.pid}`, deps.leaseTtlSeconds ?? 60, deps.leaseId);
       if (!lease) return await finish("ABORTED", "outra execução da retenção está ativa (trava não adquirida)");
       hb = startHeartbeat(prisma, lease, deps.leaseTtlSeconds ?? 60, (why) => { lost = why; }, deps.heartbeatEveryMs);
+    }
+    if (execute && deps.ledger && canRecover(deps.ledger)) {
+      // intenções órfãs (queda entre o registro e a confirmação) são resolvidas pelo estado real do banco, sob a trava
+      const rec = await resolvePendingIntents(prisma, deps.ledger as any, true, now0);
+      counts.ledger = { gate: counts.ledger?.gate ?? "ok", unresolvedIntents: rec.unresolved, recovered: { confirmed: rec.confirmed, aborted: rec.aborted, ambiguous: rec.ambiguous } };
+      if (rec.ambiguous) return await finish("ABORTED", `${rec.ambiguous} intenção(ões) do registro durável em estado ambíguo: reconciliar antes de executar`);
+    }
+    if (!execute && deps.ledger?.head) { // dry-run: apenas INFORMA o estado do registro (nada é gravado)
+      const g = await checkLedgerGate(prisma, gateView);
+      counts.ledger = { gate: g.status, unresolvedIntents: canRecover(deps.ledger) ? unresolvedIntents((deps.ledger as unknown as FileLedger).read()).length : 0 };
     }
     // ── seleção e planejamento (comum aos dois modos)
     const take = Math.min(plan.maxRows * 4 + 20, 500);
@@ -179,11 +195,20 @@ export async function runRetention(deps: ExecDeps, plan: Extract<RetentionPlan, 
     const runBatch = async (batch: Planned[], purge: boolean): Promise<boolean> => {
       if (deps.isPaused && (await deps.isPaused())) { counts.skipped.stale += batch.length; return false; }
       if (lost) return false;
+      let intentSeq: number | undefined;
       if (purge && deps.ledger) {
-        try { await deps.ledger.intent({ runId: run.id, ttlSeconds: L.tombstoneTtlSeconds, items: batch.flatMap((p) => p.actions.filter((a) => a.kind === "purge").map((a) => ({ commentId: p.snap.commentId, event: (a as any).parts.event && Boolean(p.snap.event), records: (a as any).parts.records }))) }); }
+        try { const sq = await deps.ledger.intent({ runId: run.id, ttlSeconds: L.tombstoneTtlSeconds, items: batch.flatMap((p) => p.actions.filter((a) => a.kind === "purge").map((a) => ({ commentId: p.snap.commentId, event: (a as any).parts.event && Boolean(p.snap.event), records: (a as any).parts.records }))) }); if (typeof sq === "number") intentSeq = sq; }
         catch { counts.skipped.ledgerBlocked += batch.length; return true; } // registro durável indisponível: NÃO exclui (continua para outras fases)
       }
-      const tx = await prisma.$transaction(async (t: any) => {
+      let tx: Awaited<ReturnType<typeof runTx>>;
+      try { tx = await runTx(batch); }
+      catch (e) { // transação revertida: registra o cancelamento da intenção (se isto falhar, a recuperação decide pelo estado do banco)
+        if (intentSeq !== undefined && deps.ledger?.abort) await deps.ledger.abort({ runId: run.id, items: [], ttlSeconds: L.tombstoneTtlSeconds, ref: intentSeq }).catch(() => {});
+        throw e;
+      }
+      return await afterTx(tx, batch, purge, intentSeq);
+    };
+    const runTx = (batch: Planned[]) => prisma.$transaction(async (t: any) => {
         await assertLeaseInTx(t, lease!);
         let rows = 0; const done: LedgerItem[] = []; const trans: LedgerTransition[] = []; const local = emptyCounts();
         for (const p of batch) {
@@ -208,19 +233,24 @@ export async function runRetention(deps: ExecDeps, plan: Extract<RetentionPlan, 
         }
         return { rows, done, trans, local };
       }, { timeout: 30_000, maxWait: 5_000 });
+    const afterTx = async (tx: Awaited<ReturnType<typeof runTx>>, batch: Planned[], purge: boolean, intentSeq: number | undefined): Promise<boolean> => {
       batches.push(tx.rows);
       for (const k of Object.keys(tx.local.rows) as (keyof RunCounts["rows"])[]) counts.rows[k] += tx.local.rows[k];
       counts.skipped.busy += tx.local.skipped.busy; counts.skipped.stale += tx.local.skipped.stale;
       // Transições de estado também vão ao registro durável: uma restauração traz de volta o estado ANTERIOR (ex.: HELD que já foi cancelada).
-      if (!purge && deps.ledger && tx.trans.length) await deps.ledger.done({ runId: run.id, items: [], transitions: tx.trans, ttlSeconds: L.tombstoneTtlSeconds }).catch(() => { counts.skipped.ledgerBlocked += 0; });
-      if (purge && deps.ledger && tx.done.length) await deps.ledger.done({ runId: run.id, items: tx.done, ttlSeconds: L.tombstoneTtlSeconds }).catch(() => { counts.skipped.ledgerBlocked += 0; });
+      // A confirmação perdida NÃO é silenciada: conta, interrompe as demais exclusões e a execução termina PARTIAL (a recuperação reescreve a confirmação).
+      const failDone = () => { counts.skipped.ledgerDoneFailed++; doneFailure = "registro durável indisponível DEPOIS do commit: intenção sem confirmação (a próxima execução a resolve pelo estado do banco)"; };
+      if (!purge && deps.ledger && tx.trans.length) await deps.ledger.done({ runId: run.id, items: [], transitions: tx.trans, ttlSeconds: L.tombstoneTtlSeconds }).catch(failDone);
+      if (purge && deps.ledger && tx.done.length) await deps.ledger.done({ runId: run.id, items: tx.done, ttlSeconds: L.tombstoneTtlSeconds, ...(intentSeq !== undefined ? { ref: intentSeq } : {}) }).catch(failDone);
+      else if (purge && deps.ledger && intentSeq !== undefined && deps.ledger.abort) await deps.ledger.abort({ runId: run.id, items: [], ttlSeconds: L.tombstoneTtlSeconds, ref: intentSeq }).catch(() => {}); // nada foi excluído (ocupado/obsoleto)
       for (const p of batch) if (samples.length < 5) samples.push(...p.ids.slice(0, 1));
-      return true;
+      return !doneFailure;
     };
     for (const b of toBatches(phase1)) { if (!(await runBatch(b, false))) break; }
     for (const b of toBatches(phase2)) { if (!(await runBatch(b, true))) break; }
-    if (!lost) await purgeSimple(prisma, lease!, now0, L, counts, plan.batchSize, () => budget, (n) => { budget -= n; }, batches, () => lost);
+    if (!lost && !doneFailure) await purgeSimple(prisma, lease!, now0, L, counts, plan.batchSize, () => budget, (n) => { budget -= n; }, batches, () => lost);
     if (lost) return await finish("PARTIAL", `trava perdida durante a execução: ${lost}`, { leaseEpoch: lease!.epoch });
+    if (doneFailure) return await finish("PARTIAL", doneFailure, { leaseEpoch: lease!.epoch });
     return await finish("COMPLETED", undefined, { leaseEpoch: lease!.epoch });
   } catch (e) {
     const lostLease = e instanceof LeaseLostError;

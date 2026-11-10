@@ -88,3 +88,4 @@ export function decryptToken(p: { encrypted: string; iv: string; tag: string }, 
   d.setAuthTag(Buffer.from(p.tag, "base64"));
   return Buffer.concat([d.update(Buffer.from(p.encrypted, "base64")), d.final()]).toString("utf8");
 }
+export * from "./comment-key.ts";
