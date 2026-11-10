@@ -375,3 +375,17 @@ progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-
   .hero-body h1 { max-inline-size: none; font-size: 1.75rem; }
   .split-form { place-items: start center; padding-block: 2rem; }
 }
+
+/* ---------- Escolha da conta (depois de entrar) ---------- */
+.picker { min-block-size: 100dvh; background: var(--bg); }
+.picker-top, .picker-main { inline-size: min(56rem, 100% - 2rem); margin-inline: auto; }
+.picker-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; }
+.picker-user { display: flex; align-items: center; gap: .6rem; font-size: .875rem; }
+.picker-main { display: grid; gap: 1.25rem; padding-block: 1.5rem 3rem; align-content: start; }
+.orgs { display: grid; gap: 1rem; }
+.orgs .table-wrap td.num, .orgs th.num { text-align: center; }
+.org-link { display: inline-flex; align-items: center; gap: .6rem; color: var(--text); font-weight: 600; text-decoration: none; }
+.org-link:hover { color: var(--accent); }
+.plan-tag { display: inline-block; padding: .1rem .5rem; border-radius: 4px; background: var(--muted); color: var(--surface); font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.picker-help { justify-self: start; color: var(--muted); text-decoration: none; font-size: .875rem; }
+.picker-help:hover { color: var(--text); }
