@@ -518,3 +518,8 @@ tr.is-hidden td { opacity: .55; }
 .asub a:hover { background: var(--surface-2); }
 .asub a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .asub-content { display: grid; gap: 1.5rem; min-inline-size: 0; }
+
+/* Automações: submenu colado ao menu lateral e conteúdo mais largo */
+.main:has(> .asub-layout) { max-inline-size: none; margin-inline: 0; padding-inline: 1rem clamp(1rem, 3vw, 2.5rem); }
+.asub-layout { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .asub-layout { grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; } .asub-content { max-inline-size: 96rem; } }
