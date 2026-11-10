@@ -1,6 +1,7 @@
 import { commentEventJobSchema, normalizeKeyword, validateReplyShape, classifyMetaError, flagsCredentialForReconnect, DEFAULT_BUTTON_TITLE, type CommentEventJob } from "@dabi/contracts";
 import { decryptToken } from "@dabi/config";
 import { safeErrorText } from "./safe-error";
+import { recordContact } from "./contact";
 import { claimReservation, cancelIfTombstoned, holdIfRestoreHold } from "./claim";
 
 /** Resposta privada só é aceita pela Meta até 7 dias após o comentário. */
@@ -132,6 +133,9 @@ export async function processCommentEvent(deps: Deps, raw: unknown) {
   const dmOn = match.dmEnabled !== false;
   const pubOn = match.publicReplyEnabled === true;
   if (!dmOn && !pubOn) return setEvent({ status: "IGNORED", error: "nenhuma ação habilitada na automação", ...owner });
+
+  // Contato = quem disparou uma automação. Registro best-effort: nunca bloqueia nem altera o envio (ver contact.ts).
+  await recordContact(deps, { account, data, automationId: match.id });
 
   const ctx: Ctx = { deps, data, account, match, setEvent };
 
