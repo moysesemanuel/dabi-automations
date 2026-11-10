@@ -8,6 +8,7 @@ const icons: Record<string, string> = {
   image: "M4 5h16v14H4zm3 10l3-4 3 3 2-2 3 3",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  contact: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0",
   users: "M16 11a3 3 0 1 0 0-6M3 20a6 6 0 0 1 12 0M17 14a5 5 0 0 1 4 5M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
 };
 
@@ -17,6 +18,7 @@ export function Nav({ orgId, canManageTeam, showTeam = false }: { orgId: string;
   const base = `/o/${orgId}`;
   const items = [
     { href: base, label: "Visão geral", icon: "home", exact: true },
+    { href: `${base}/contatos`, label: "Contatos", icon: "contact" },
     { href: `${base}/automacoes`, label: "Automações", icon: "bolt" },
     { href: `${base}/publicacoes`, label: "Publicações", icon: "image" },
     { href: `${base}/historico`, label: "Histórico", icon: "list" },

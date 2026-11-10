@@ -53,3 +53,12 @@ export interface AttentionEvents {
   total: number;
   items: { id: string; receivedAt: string; state: string; severity: "info" | "attention" | "error"; headline: string; detail: string; reason: string | null }[];
 }
+
+export type ContactSubscription = "NOT_SUBSCRIBED" | "SUBSCRIBED";
+export interface Contact {
+  id: string; username: string | null; account: { id: string; username: string };
+  subscription: ContactSubscription; subscribedAt: string | null; subscriptionSource: string | null;
+  firstInteractionAt: string; lastInteractionAt: string; lastInteraction: "COMMENT";
+}
+export interface ContactDetail extends Contact { lastAutomation: { id: string; keyword: string } | null }
+export interface ContactsPage { page: number; pageSize: number; total: number; totalPages: number; items: Contact[] }

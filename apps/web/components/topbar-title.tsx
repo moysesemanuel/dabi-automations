@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 
 const TITLES: [string, string][] = [
-  ["/automacoes", "Automações"], ["/publicacoes", "Publicações"], ["/historico", "Histórico"],
+  ["/contatos", "Contatos"], ["/automacoes", "Automações"], ["/publicacoes", "Publicações"], ["/historico", "Histórico"],
   ["/contas", "Contas"], ["/equipe", "Equipe"], ["/perfil", "Meu perfil"], ["/ajuda", "Ajuda"], ["/conectar", "Contas"],
 ];
 
