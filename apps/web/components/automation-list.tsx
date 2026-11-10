@@ -15,10 +15,11 @@ export interface AutomationRow { a: Automation; update: Action; toggle: ToggleAc
 export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]; writable: boolean; base: string }) {
   const [q, setQ] = useState("");
   const [st, setSt] = useState<"ALL" | "ACTIVE" | "PAUSED">("ALL");
+  const [kind, setKind] = useState<"ALL" | "TEXT" | "BUTTON" | "PUBLIC">("ALL");
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return rows.filter(({ a }) => (st === "ALL" || a.status === st) && (!t || a.keyword.toLowerCase().includes(t) || a.replyMessage.toLowerCase().includes(t)));
-  }, [rows, q, st]);
+    return rows.filter(({ a }) => (st === "ALL" || a.status === st) && (kind === "ALL" || (kind === "PUBLIC" ? a.publicReplyEnabled : a.dmEnabled && a.replyFormat === kind)) && (!t || a.keyword.toLowerCase().includes(t) || a.replyMessage.toLowerCase().includes(t)));
+  }, [rows, q, st, kind]);
 
   return (
     <>
@@ -28,13 +29,22 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
           <input id="al-q" type="search" placeholder="Pesquisar todas as automações" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="field"><label htmlFor="al-st" className="sr-only">Estado</label>
           <select id="al-st" value={st} onChange={(e) => setSt(e.target.value as typeof st)}>
-            <option value="ALL">Todos os estados</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Pausadas</option>
+            <option value="ALL">Qualquer estado</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Pausadas</option>
+          </select></div>
+        <div className="field"><label htmlFor="al-trg" className="sr-only">Gatilho</label>
+          <select id="al-trg" defaultValue="comment">
+            <option value="comment">Comentário em publicação</option>
+          </select></div>
+        <div className="field"><label htmlFor="al-kind" className="sr-only">Resposta</label>
+          <select id="al-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="ALL">Qualquer resposta</option><option value="TEXT">DM com texto</option><option value="BUTTON">DM com botão</option><option value="PUBLIC">Resposta pública</option>
           </select></div>
         <span className="muted nowrap" aria-live="polite">{shown.length} de {rows.length}</span>
       </div>
+      <button type="button" className="al-folder" disabled title="Pastas ainda não estão disponíveis">+ Nova pasta <small>(em breve)</small></button>
 
       {shown.length === 0 ? (
-        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setSt("ALL"); }}>Limpar filtros</button></div>
+        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setSt("ALL"); setKind("ALL"); }}>Limpar filtros</button></div>
       ) : (
         <>
           <div className="al-head" aria-hidden="true"><span>Nome</span><span>Execuções</span><span>CTR</span><span>Modificado</span></div>

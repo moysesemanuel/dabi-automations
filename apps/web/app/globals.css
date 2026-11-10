@@ -523,3 +523,4 @@ tr.is-hidden td { opacity: .55; }
 .main:has(> .asub-layout) { max-inline-size: none; margin-inline: 0; padding-inline: 1rem clamp(1rem, 3vw, 2.5rem); }
 .asub-layout { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .asub-layout { grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; } .asub-content { max-inline-size: 96rem; } }
+.al-folder { justify-self: start; inline-size: min(100%, 16rem); padding: .6rem 1rem; border: 1px dashed var(--accent); border-radius: 9px; background: transparent; color: var(--accent); font: inherit; opacity: .7; cursor: not-allowed; } .al-folder small { color: var(--muted); }
