@@ -19,7 +19,10 @@ export default async function ContactsPage({ params, searchParams }: { params: P
   if (sp.conta) qs.set("accountId", sp.conta);
   if (sp.status === "SUBSCRIBED" || sp.status === "NOT_SUBSCRIBED") qs.set("status", sp.status);
   // Busca, filtros e paginação são feitos pelo servidor (API), sempre dentro da organização.
-  const [accounts, list] = await Promise.all([apiGet<Account[]>(`/orgs/${orgId}/accounts`), apiGet<ContactsPage>(`/orgs/${orgId}/contacts?${qs}`)]);
+  const [accounts, listRes] = await Promise.all([apiGet<Account[]>(`/orgs/${orgId}/accounts`), api<ContactsPage>(`/orgs/${orgId}/contacts?${qs}`)]);
+  // Falha da API (inclusive 404 de uma versão antiga do servidor, sem a rota) é erro desta tela com "Tentar de novo", não "página não encontrada".
+  if (!listRes.ok) throw new Error(listRes.message);
+  const list = listRes.data;
   const filtered = Boolean(sp.q?.trim() || sp.conta || sp.status);
   const link = (over: Partial<SP>) => {
     const m: Record<string, string | undefined> = { q: sp.q, conta: sp.conta, status: sp.status, pagina: undefined, contato: undefined, ...over };
