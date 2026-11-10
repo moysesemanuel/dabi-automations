@@ -11,17 +11,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { expired, next } = await searchParams;
   const open = await registrationOpen();
   return (
-    <main className="auth">
-      <div className="card auth-card">
-        <div className="brand"><Logo height={36} /></div>
-        <div>
-          <h1>Entrar</h1>
-          <p className="muted">Acesse o painel da sua organização.</p>
+    <main className="split">
+      <section className="split-hero" aria-labelledby="hero-title">
+        <div className="brand"><Logo height={44} /></div>
+        <div className="hero-body">
+          <img className="hero-mark" src="/brand/favicon-color.svg" alt="" width={96} height={96} />
+          <h1 id="hero-title">Bem-vindo(a) novamente</h1>
+          <p className="muted">Vamos te ajudar a se conectar.</p>
         </div>
-        {expired && <p className="alert warn" role="status">Sua sessão expirou. Entre novamente.</p>}
-        <LoginForm next={safeNext(next) ?? undefined} />
-        {open && <p className="muted">Primeiro acesso? <Link href="/cadastro">Criar conta</Link></p>}
-      </div>
+      </section>
+      <section className="split-form" aria-label="Entrar">
+        <div className="split-form-inner">
+          {expired && <p className="alert warn" role="status">Sua sessão expirou. Entre novamente.</p>}
+          <LoginForm next={safeNext(next) ?? undefined} />
+          {open && <p className="muted center">Novo no DaBiChat? <Link href="/cadastro">Criar conta</Link></p>}
+        </div>
+      </section>
     </main>
   );
 }
