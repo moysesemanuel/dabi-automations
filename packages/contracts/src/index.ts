@@ -388,3 +388,15 @@ export function jobRetention(c: JobRetentionConfig = {}): { removeOnComplete?: {
   if (problems.length) throw new Error(`Retenção de jobs habilitada com configuração inválida: ${problems.join("; ")}`);
   return { removeOnComplete: { age: c.completedMaxAgeSeconds! }, removeOnFail: { age: c.failedMaxAgeSeconds! } };
 }
+
+/** Contatos: filtros da listagem. A validação é do servidor; o cliente só repassa. */
+export const CONTACT_SUBSCRIPTIONS = ["NOT_SUBSCRIBED", "SUBSCRIBED"] as const;
+export type ContactSubscriptionValue = (typeof CONTACT_SUBSCRIPTIONS)[number];
+export const contactsQuerySchema = z.object({
+  q: z.string().trim().max(64).optional().transform((v) => (v ? v.replace(/^@/, "") : undefined)),
+  accountId: z.string().trim().min(1).max(64).optional(),
+  status: z.enum(CONTACT_SUBSCRIPTIONS).optional(),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ContactsQuery = z.infer<typeof contactsQuerySchema>;

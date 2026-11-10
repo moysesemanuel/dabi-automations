@@ -101,6 +101,7 @@ model Organization {
   events         AutomationEvent[]
   deliveries     MessageDelivery[]
   publicReplies  PublicReply[]
+  contacts       Contact[]
   auditLogs      AuditLog[]
   invitations    Invitation[]
   onboarding     ConnectionOnboarding?
@@ -180,6 +181,7 @@ model SocialAccount {
   media       Media[]
   automations Automation[]
   events      AutomationEvent[]
+  contacts    Contact[]
 
   @@unique([provider, providerAccountId])
   @@index([organizationId])
@@ -247,6 +249,7 @@ model Automation {
 
   deliveries    MessageDelivery[]
   publicReplies PublicReply[]
+  contacts      Contact[]
 
   @@index([organizationId])
   @@index([mediaId, status])
@@ -423,4 +426,43 @@ model RetentionLease {
   leaseUntil  DateTime?
   heartbeatAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+// Interação que originou/atualizou o contato. Hoje só COMMENT (o sistema processa apenas o webhook de comentários).
+enum ContactInteraction {
+  COMMENT
+}
+
+// Inscrição = a pessoa pode receber mensagens por uma interação ELEGÍVEL e verificável (ex.: ela escreveu na conversa ou
+// tocou num botão de resposta rápida). Um comentário, uma DM enviada ou o clique num link NÃO bastam. Nenhum evento elegível é
+// processado hoje, então todo contato fica NOT_SUBSCRIBED até que um evento desses seja tratado.
+enum ContactSubscription {
+  NOT_SUBSCRIBED
+  SUBSCRIBED
+}
+
+// Quem interagiu com uma conta conectada E disparou uma automação. Identidade = ID do usuário do Instagram NO ESCOPO da conta
+// (o mesmo usuário em outra conta é outro contato). `username` pode mudar e é só rótulo. Sem texto de comentário, nome ou foto.
+model Contact {
+  id                 String              @id @default(cuid())
+  organizationId     String
+  socialAccountId    String
+  igUserId           String // ID do usuário (escopo do app) fornecido pelo Instagram no webhook
+  username           String?
+  subscription       ContactSubscription @default(NOT_SUBSCRIBED)
+  subscribedAt       DateTime?
+  subscriptionSource String? // origem da inscrição, quando conhecida (nulo enquanto NOT_SUBSCRIBED)
+  firstInteractionAt DateTime
+  lastInteractionAt  DateTime
+  lastInteraction    ContactInteraction  @default(COMMENT)
+  lastAutomationId   String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  socialAccount      SocialAccount       @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  lastAutomation     Automation?         @relation(fields: [lastAutomationId], references: [id], onDelete: SetNull)
+
+  @@unique([socialAccountId, igUserId])
+  @@index([organizationId, lastInteractionAt])
+  @@index([organizationId, subscription])
 }
