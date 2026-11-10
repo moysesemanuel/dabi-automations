@@ -111,16 +111,6 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
         </div>
       </section>
 
-      <section aria-labelledby="res-title" className="block">
-        <h2 id="res-title" className="block-title">Resultados <span className="muted small-note">totais desde o início</span></h2>
-        <div className="stats">
-          <div className="card stat"><span className="label">Automações ativas</span><span className="num">{o.automations.active}</span><span className="hint">{o.automations.paused} desativada(s)</span></div>
-          <div className="card stat"><span className="label">Mensagens privadas enviadas</span><span className="num">{o.directMessages.SENT}</span><span className="hint">{o.directMessages.FAILED} falha(s) · {o.directMessages.UNKNOWN} incerta(s)</span></div>
-          <div className="card stat"><span className="label">Respostas públicas</span><span className="num">{o.publicReplies.SENT}</span><span className="hint">{o.publicReplies.FAILED} falha(s) · {o.publicReplies.UNKNOWN} incerta(s)</span></div>
-          <div className="card stat"><span className="label">Publicações sincronizadas</span><span className="num">{o.media}</span></div>
-        </div>
-      </section>
-
       <section aria-labelledby="w7-title" className="block">
         <h2 id="w7-title" className="block-title">Seus últimos 7 dias <span className="muted small-note">desempenho das automações</span></h2>
         <div className="stats">
