@@ -309,7 +309,7 @@ progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-
 .acct-btn:hover, .acct-btn[aria-expanded="true"] { background: var(--surface-2); }
 .avatar { position: relative; flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .avatar.sm { inline-size: 1.75rem; block-size: 1.75rem; font-size: .8125rem; }
-.avatar-tag { position: absolute; inset-block-end: -.45rem; inset-inline-start: 50%; transform: translateX(-50%); padding: 0 .4rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .5625rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; border: 2px solid var(--surface); }
+.avatar-tag { position: absolute; inset-block-end: -.7rem; inset-inline-start: 50%; transform: translateX(-50%); padding: 0 .4rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .5625rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; border: 2px solid var(--surface); }
 .acct-name { flex: 1; min-inline-size: 0; font-weight: 600; font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { inline-size: 1rem; block-size: 1rem; color: var(--muted); flex: none; }
 .acct-pop { position: absolute; z-index: 20; inset-inline: 0; inset-block-start: calc(100% + .25rem); padding: .5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / .15); display: grid; gap: .25rem; }
@@ -341,3 +341,7 @@ progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-
 .next .eyebrow { font-size: .75rem; color: var(--muted); }
 .next strong { line-height: 1.35; }
 .next .btn { justify-self: start; }
+.avatar img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
+.checklist .chev-r { margin-inline-start: auto; color: var(--muted); }
+.next-grid { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.next .progress-row { margin-block: .25rem; }

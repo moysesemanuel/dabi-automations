@@ -89,30 +89,27 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
         </div>
       </section>
 
-      {doneCount < steps.length && (
-        <section className="card" aria-labelledby="steps-title">
-          <h2 id="steps-title">Primeiros passos</h2>
-          <div className="progress-row"><progress max={steps.length} value={doneCount} aria-label="Progresso dos primeiros passos" /><span className="muted">{doneCount} de {steps.length} concluídos</span></div>
-          <ul className="checklist">
-            {steps.map((s) => (
-              <li key={s.text}>
-                <Link href={s.href} className={s.done ? "done" : ""}><span className="tick" aria-hidden="true">{s.done ? "✓" : ""}</span><span>{s.text}</span><span className="sr-only">{s.done ? " (concluído)" : " (pendente)"}</span></Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {next.length > 0 && (
-        <section aria-labelledby="next-title" className="block">
-          <h2 id="next-title" className="block-title">Suas próximas melhores ações</h2>
-          <div className="next-grid">
-            {next.slice(0, 3).map((n) => (
-              <div className="card next" key={n.title}><span className="eyebrow">{n.eyebrow}</span><strong>{n.title}</strong><Link className="btn small" href={n.href}>{n.cta}</Link></div>
-            ))}
+      <section aria-labelledby="next-title" className="block">
+        <h2 id="next-title" className="block-title">Suas próximas melhores ações</h2>
+        <div className="next-grid">
+          {next.slice(0, 1).map((n) => (
+            <div className="card next" key={n.title}><span className="eyebrow">{n.eyebrow}</span><strong>{n.title}</strong><Link className="btn primary" href={n.href}>{n.cta}</Link></div>
+          ))}
+          {next.length === 0 && <div className="card next"><span className="eyebrow">Tudo em ordem</span><strong>Nenhuma ação pendente. Crie outra automação para responder a mais publicações.</strong><Link className="btn primary" href={`${base}/automacoes/nova`}>Nova automação</Link></div>}
+          <div className="card next" aria-labelledby="steps-title">
+            <span className="eyebrow">Primeiros passos</span>
+            <strong id="steps-title">{doneCount === steps.length ? "Tudo pronto! Sua conta está configurada." : "Conclua a configuração para começar a responder comentários."}</strong>
+            <div className="progress-row"><progress max={steps.length} value={doneCount} aria-label="Progresso dos primeiros passos" /><span className="muted">{doneCount} de {steps.length} concluídos</span></div>
+            <ul className="checklist">
+              {steps.map((s) => (
+                <li key={s.text}>
+                  <Link href={s.href} className={s.done ? "done" : ""}><span className="tick" aria-hidden="true">{s.done ? "✓" : ""}</span><span>{s.text}</span><span className="chev-r" aria-hidden="true">›</span><span className="sr-only">{s.done ? " (concluído)" : " (pendente)"}</span></Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       <section aria-labelledby="res-title" className="block">
         <h2 id="res-title" className="block-title">Resultados <span className="muted small-note">totais desde o início</span></h2>

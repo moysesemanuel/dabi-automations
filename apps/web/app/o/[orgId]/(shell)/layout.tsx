@@ -11,7 +11,8 @@ import { logout } from "../../../actions";
 export default async function OrgLayout({ children, params }: { children: React.ReactNode; params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const [memberships, profile] = await Promise.all([apiGet<Membership[]>("/me"), apiGet<Profile>("/me/profile")]);
-  const roleLabel = { OWNER: "Dono", ADMIN: "Admin", MEMBER: "Membro" } as const;
+  // Plano FICTÍCIO, só visual (ainda não existem planos nem cobrança). Trocar por dado real quando houver.
+  const planLabel = "Free";
   // Só mostra organizações das quais a pessoa participa (a API também confere a cada chamada).
   const current = memberships.find((m) => m.organization.id === orgId);
   if (!current) notFound();
@@ -21,7 +22,7 @@ export default async function OrgLayout({ children, params }: { children: React.
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <aside className="sidebar">
         <div className="brand"><Logo height={64} /></div>
-        <AccountMenu current={current.organization} orgs={memberships.map((m) => m.organization)} roleLabel={roleLabel[current.role]} base={`/o/${orgId}`} />
+        <AccountMenu current={current.organization} orgs={memberships.map((m) => m.organization)} planLabel={planLabel} base={`/o/${orgId}`} />
         <Nav orgId={orgId} canManageTeam={current.role === "OWNER" || current.role === "ADMIN"} />
         <div className="side-foot">
           <nav className="side-links" aria-label="Conta e ajuda">

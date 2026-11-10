@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 export interface AccountMenuProps {
   current: { id: string; name: string };
   orgs: { id: string; name: string }[];
-  roleLabel: string;
+  planLabel: string;
   base: string;
+  /** URL da foto (Instagram/Facebook), quando existir; sem ela, mostra a inicial. */
+  photoUrl?: string | null;
 }
 
-/** Bloco da conta no topo do menu: avatar com etiqueta do papel, nome e um popup para trocar de organização ou adicionar conta do Instagram. */
-export function AccountMenu({ current, orgs, roleLabel, base }: AccountMenuProps) {
+/** Bloco da conta no topo do menu: avatar com etiqueta do plano, nome e um popup para trocar de organização ou adicionar conta do Instagram. */
+export function AccountMenu({ current, orgs, planLabel, base, photoUrl }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -28,10 +30,10 @@ export function AccountMenu({ current, orgs, roleLabel, base }: AccountMenuProps
   return (
     <div className="acct" ref={root}>
       <button ref={btn} type="button" className="acct-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="avatar" aria-hidden="true">{initial}<span className="avatar-tag">{roleLabel}</span></span>
+        <span className="avatar" aria-hidden="true">{photoUrl ? <img src={photoUrl} alt="" /> : initial}<span className="avatar-tag">{planLabel}</span></span>
         <span className="acct-name">{current.name}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="chev"><path d="M6 9l6 6 6-6" /></svg>
-        <span className="sr-only">, {roleLabel}. Trocar de conta ou adicionar</span>
+        <span className="sr-only">, {planLabel}. Trocar de conta ou adicionar</span>
       </button>
       {open && (
         <div className="acct-pop" role="group" aria-label="Contas">
