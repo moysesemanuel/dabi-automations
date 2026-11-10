@@ -61,7 +61,7 @@ export default async function MediaPage({ params, searchParams }: { params: Prom
                 <div className="row">
                   {autos.map((a) => <span key={a.id} className={`badge ${a.status === "ACTIVE" ? "ok" : ""}`}>{a.keyword}{a.status === "PAUSED" ? " (pausada)" : ""}</span>)}
                 </div>
-                {writable && <Link className="btn small" href={`/o/${orgId}/automacoes?publicacao=${m.id}`}>{autos.length ? "Nova automação" : "Criar automação"}</Link>}
+                {writable && <Link className="btn small" href={`/o/${orgId}/automacoes/nova?publicacao=${m.id}`}>{autos.length ? "Nova automação" : "Criar automação"}</Link>}
               </article>
             );
           })}
