@@ -225,10 +225,10 @@ dialog::backdrop { background: rgb(8 10 16 / 55%); overflow: hidden; overscroll-
 .wz-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; margin-block-start: .5rem; }
 .pv-toggle { display: none; } @media (max-width: 979px) { .pv-toggle { display: inline-flex; } }
 .pick { display: grid; gap: .5rem; border: 0; padding: 0; }
-.pick label { display: grid; gap: .25rem; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.pick label { position: relative; display: grid; gap: .25rem; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); }
 .pick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .pick label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; pointer-events: none; } /* contido pelo label: sem isto o foco no clique rolava a página para fora do conteúdo */
 .pick .cap { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .9rem; }
 .pick .small { font-size: .8125rem; }
 .pick.scroll { max-block-size: 24rem; overflow-y: auto; padding: .25rem; }
