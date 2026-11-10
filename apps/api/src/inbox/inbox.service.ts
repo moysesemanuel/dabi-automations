@@ -17,11 +17,14 @@ export class InboxService {
     }
   }
 
-  /** Quantas conversas têm mensagem RECEBIDA (e ainda válida) depois da última leitura. */
+  /** Conversas com mensagem RECEBIDA (e ainda válida) depois da última leitura: total e por conta. */
   unreadCount(organizationId: string) {
     return this.guard(async () => {
-      const r: any[] = await this.prisma.$queryRaw`SELECT count(DISTINCT c.id)::int AS n FROM "Contact" c JOIN "Message" m ON m."contactId" = c.id WHERE c."organizationId" = ${organizationId} AND m.direction = 'IN' AND m."expiresAt" > ${this.now()} AND (c."inboxReadAt" IS NULL OR m."sentAt" > c."inboxReadAt")`;
-      return { unread: Number(r[0]?.n ?? 0) };
+      const rows: any[] = await this.prisma.$queryRaw`SELECT c."socialAccountId" AS acc, count(DISTINCT c.id)::int AS n FROM "Contact" c JOIN "Message" m ON m."contactId" = c.id WHERE c."organizationId" = ${organizationId} AND m.direction = 'IN' AND m."expiresAt" > ${this.now()} AND (c."inboxReadAt" IS NULL OR m."sentAt" > c."inboxReadAt") GROUP BY c."socialAccountId"`;
+      const byAccount: Record<string, number> = {};
+      let unread = 0;
+      for (const r of rows) { byAccount[r.acc] = Number(r.n); unread += Number(r.n); }
+      return { unread, byAccount };
     });
   }
 

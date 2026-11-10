@@ -109,6 +109,8 @@ describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
     expect(before).toBeGreaterThan(0);
     const l = await svc.list(orgA, q());
     expect(l.items.filter((i: any) => i.unread).length).toBe(before);
+    const u = await svc.unreadCount(orgA);
+    expect(u.byAccount[accA]).toBe(before); expect(Object.keys(u.byAccount)).toEqual([accA]); // só contas da própria organização
     const c1 = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
     await svc.markRead(orgA, c1.id);
     expect((await svc.unreadCount(orgA)).unread).toBe(before - 1);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { api, apiGet } from "@/lib/api";
-import type { Account, InboxPage, InboxThread } from "@/lib/types";
+import type { Account, InboxPage, InboxThread, InboxUnread } from "@/lib/types";
 import { contactLabel, initials, SubscriptionBadge } from "@/components/contact-bits";
 import { InstagramGlyph } from "@/components/instagram-glyph";
 import { RelativeTime } from "@/components/relative-time";
@@ -24,7 +24,8 @@ export default async function InboxPageView({ params, searchParams }: { params: 
   const qs = new URLSearchParams({ page: String(page), pageSize: "30" });
   if (sp.q?.trim()) qs.set("q", sp.q.trim());
   if (sp.conta) qs.set("accountId", sp.conta);
-  const [accounts, listRes] = await Promise.all([apiGet<Account[]>(`/orgs/${orgId}/accounts`), api<InboxPage>(`/orgs/${orgId}/inbox/conversations?${qs}`)]);
+  const [accounts, listRes, unreadRes] = await Promise.all([apiGet<Account[]>(`/orgs/${orgId}/accounts`), api<InboxPage>(`/orgs/${orgId}/inbox/conversations?${qs}`), api<InboxUnread>(`/orgs/${orgId}/inbox/unread`)]);
+  const byAccount = unreadRes.ok ? unreadRes.data.byAccount : {};
   if (!listRes.ok) throw new Error(listRes.message);
   const list = listRes.data;
   const href = (o: Partial<SP>) => { const u = new URLSearchParams(); const m = { ...sp, ...o } as SP; for (const k of ["q", "conta", "conversa", "pagina"] as const) if (m[k]) u.set(k, String(m[k])); const s = u.toString(); return s ? `${base}?${s}` : base; };
@@ -43,11 +44,17 @@ export default async function InboxPageView({ params, searchParams }: { params: 
         <form className="inbox-filters" method="get" role="search">
           <label className="sr-only" htmlFor="ib-q">Pesquisar conversas por @usuário</label>
           <input id="ib-q" type="search" name="q" defaultValue={sp.q ?? ""} placeholder="Pesquisar por @usuário" />
-          {accounts.length > 1 && (<><label className="sr-only" htmlFor="ib-c">Conta do Instagram</label>
-            <select id="ib-c" name="conta" defaultValue={sp.conta ?? ""}><option value="">Todas as contas</option>{accounts.map((a) => <option key={a.id} value={a.id}>@{a.username}</option>)}</select></>)}
           <button className="btn small">Filtrar</button>
           {filtered && <Link className="btn small" href={base}>Limpar</Link>}
         </form>
+        {accounts.length > 1 && (
+          <nav className="inbox-accounts" aria-label="Conta do Instagram">
+            <Link href={href({ conta: "", conversa: "", pagina: "" })} aria-current={!sp.conta ? "true" : undefined}>Todas{Object.keys(byAccount).length > 0 && <span className="unread-dot" role="img" aria-label="Há conversas não lidas" />}</Link>
+            {accounts.map((a) => (
+              <Link key={a.id} href={href({ conta: a.id, conversa: "", pagina: "" })} aria-current={sp.conta === a.id ? "true" : undefined}>@{a.username}{byAccount[a.id] > 0 && <span className="unread-count" role="img" aria-label={`${byAccount[a.id]} não lida(s)`}>{byAccount[a.id]}</span>}</Link>
+            ))}
+          </nav>
+        )}
         {list.items.length === 0 ? (
           <div className="inbox-empty">
             <strong>{filtered ? "Nenhuma conversa encontrada" : "Nenhuma conversa ainda"}</strong>
