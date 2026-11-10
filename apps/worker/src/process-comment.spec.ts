@@ -698,3 +698,31 @@ describe("resposta pública", () => {
     expect(t.calls).toHaveLength(0);
   });
 });
+
+// Independência dos controles: com a configuração "manual ligado, automáticos desligados", o worker não chama a Meta.
+import { workerSendEnv } from "./send-env";
+describe("worker com envio manual habilitado e automáticos desligados", () => {
+  const e = workerSendEnv({ INSTAGRAM_SEND_ENABLED: "true", INSTAGRAM_MANUAL_SEND_ENABLED: "true", INSTAGRAM_AUTO_DM_ENABLED: "false", INSTAGRAM_PUBLIC_REPLY_ENABLED: "false" } as any).env;
+  const both = { publicReplyEnabled: true, publicReplyMessage: "Oi" };
+  it("comentário que casa: nenhuma chamada de envio (nem DM nem resposta pública); a entrega fica HELD", async () => {
+    const t = setup({ sendEnabled: e.sendEnabled, publicEnabled: e.publicReplyEnabled, resumeEnabled: e.resumeEnabled, auto: both }); t.route(isoAgo(H), ok);
+    await processCommentEvent(t.deps, job());
+    expect(t.calls.filter((c) => c.url.includes("/messages") || c.url.includes("/replies"))).toHaveLength(0);
+    expect(t.deliveries[0].status).toBe("HELD");
+    expect(t.publicReplies).toHaveLength(0);
+  });
+  it("só a DM automática ligada: DM sai, resposta pública não", async () => {
+    const x = workerSendEnv({ INSTAGRAM_SEND_ENABLED: "true", INSTAGRAM_AUTO_DM_ENABLED: "true" } as any).env;
+    const t = setup({ sendEnabled: x.sendEnabled, publicEnabled: x.publicReplyEnabled, auto: both }); t.route(isoAgo(H), ok);
+    await processCommentEvent(t.deps, job());
+    expect(t.calls.some((c) => c.url.includes("/messages"))).toBe(true);
+    expect(t.calls.some((c) => c.url.includes("/replies"))).toBe(false);
+  });
+  it("só a resposta pública ligada: resposta sai (DM desabilitada na automação), DM não", async () => {
+    const x = workerSendEnv({ INSTAGRAM_SEND_ENABLED: "true", INSTAGRAM_PUBLIC_REPLY_ENABLED: "true" } as any).env;
+    const t = setup({ sendEnabled: x.sendEnabled, publicEnabled: x.publicReplyEnabled, auto: { dmEnabled: false, ...both } }); t.route(isoAgo(H), ok);
+    await processCommentEvent(t.deps, job());
+    expect(t.calls.some((c) => c.url.includes("/replies"))).toBe(true);
+    expect(t.calls.some((c) => c.url.includes("/messages"))).toBe(false);
+  });
+});

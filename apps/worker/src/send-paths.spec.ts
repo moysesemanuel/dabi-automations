@@ -12,13 +12,23 @@ const src = (f: string) => readFileSync(f, "utf8");
 describe("caminhos de envio ao Meta (código de produção)", () => {
   const files = [...prod("apps/api/src"), ...prod("apps/worker/src")];
 
-  it("só o worker (process-comment.ts) referencia os endpoints que enviam conteúdo a pessoas: /messages e /replies", () => {
-    const hits = files.filter((f) => /\/messages|\/replies/.test(src(f))).map((f) => f.replace(ROOT + "/", ""));
-    expect(hits).toEqual(["apps/worker/src/process-comment.ts"]);
+  // Os ÚNICOS caminhos de envio: o worker (automático) e a resposta manual da caixa de entrada (API, uma pessoa clicando em Enviar).
+  // Chamada à Meta (template de URL do fetch); rotas internas como ".../messages" do controller não contam.
+  const SEND_URL = /\/messages`|\/replies[?`]/;
+  const MANUAL = "apps/api/src/inbox/inbox.service.ts";
+
+  it("só o worker (process-comment.ts) e a resposta manual da caixa de entrada referenciam /messages e /replies", () => {
+    const hits = files.filter((f) => SEND_URL.test(src(f))).map((f) => f.replace(ROOT + "/", "")).sort();
+    expect(hits).toEqual([MANUAL, "apps/worker/src/process-comment.ts"]);
   });
 
-  it("a API não faz nenhuma requisição de ESCRITA a mensagens ou respostas (só leituras e a assinatura de webhook)", () => {
-    for (const f of prod("apps/api/src")) expect(src(f), f).not.toMatch(/\/messages|\/replies/);
+  it("na API, só o serviço da caixa de entrada envia, uma única vez, e só depois de checar o controle manual (trava geral + manual)", () => {
+    for (const f of prod("apps/api/src")) if (!f.endsWith(MANUAL)) expect(src(f), f).not.toMatch(SEND_URL);
+    const code = src(join(ROOT, MANUAL));
+    expect(code.split("/messages`").length - 1).toBe(1);
+    expect(code).toMatch(/sendControls\(e\)\.manual/); // o estado "enviar" vem do controle manual efetivo
+    expect(code).not.toMatch(/INSTAGRAM_AUTO_DM_ENABLED|INSTAGRAM_PUBLIC_REPLY_ENABLED/); // manual nunca depende (nem liga) os automáticos
+    expect(code.indexOf("st.sendEnabled")).toBeLessThan(code.indexOf("/messages"));
   });
 
   it("no worker, a reserva (create) vem ANTES da chamada de envio, tanto na DM quanto na resposta pública", () => {

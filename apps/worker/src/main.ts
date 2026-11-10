@@ -6,11 +6,13 @@ import { resumePending, type Deps } from "./process-comment.js";
 import { handleCommentJob } from "./job-handler.js";
 import { safeErrorText } from "./safe-error.js";
 import { workerQueueOptions } from "./queue-options.js";
+import { workerSendEnv } from "./send-env.js";
 
 const env = loadEnv();
+const { controls, env: sendEnv } = workerSendEnv(env);
 const deps: Deps = {
   prisma: createPrisma(),
-  env: { sendEnabled: env.INSTAGRAM_SEND_ENABLED === "true", resumeEnabled: env.INSTAGRAM_RESUME_PENDING_ENABLED === "true", publicReplyEnabled: env.INSTAGRAM_PUBLIC_REPLY_ENABLED === "true", graphVersion: env.META_GRAPH_VERSION, encryptionKey: env.TOKEN_ENCRYPTION_KEY },
+  env: { ...sendEnv, graphVersion: env.META_GRAPH_VERSION, encryptionKey: env.TOKEN_ENCRYPTION_KEY },
   log: (m) => console.log(`[worker] ${m}`),
 };
 
@@ -20,7 +22,7 @@ const worker = new Worker(QUEUES.COMMENT_EVENTS, (job) => handleCommentJob(deps,
 // Só classe e código: nunca a mensagem original (pode conter dados do comentário).
 worker.on("failed", (job, err) => console.error(`[worker] job ${job?.id ?? "?"} falhou: ${safeErrorText(err)}`));
 worker.on("error", (err) => console.error(`[worker] erro do worker: ${safeErrorText(err)}`));
-console.log(`worker ouvindo ${QUEUES.COMMENT_EVENTS} | envio real: ${deps.env.sendEnabled ? "LIGADO" : "desligado"} | resposta pública: ${deps.env.publicReplyEnabled ? "LIGADA" : "desligada"} | retomada de pendentes: ${deps.env.resumeEnabled ? "LIGADA" : "desligada"}`);
+console.log(`worker ouvindo ${QUEUES.COMMENT_EVENTS} | trava geral: ${controls.global ? "LIGADA" : "desligada"} | DM automática: ${deps.env.sendEnabled ? "LIGADA" : "desligada"} | resposta pública: ${deps.env.publicReplyEnabled ? "LIGADA" : "desligada"} | retomada de pendentes: ${deps.env.resumeEnabled ? "LIGADA" : "desligada"}`);
 
 // Retomada de entregas PENDING: exige as DUAS flags (envio e retomada). Nunca é implícita.
 if (deps.env.sendEnabled && deps.env.resumeEnabled) {

@@ -13,7 +13,7 @@ export interface Account {
 export interface Overview {
   accounts: number; needsReconnect: number; needsReview: number; media: number; automations: { active: number; paused: number };
   directMessages: Record<DeliveryStatus, number>; publicReplies: Record<DeliveryStatus, number>;
-  sending: { directMessages: boolean; publicReplies: boolean };
+  sending: { global: boolean; manualReplies: boolean; directMessages: boolean; publicReplies: boolean };
 }
 
 export interface MediaItem { id: string; socialAccountId: string; providerMediaId: string; permalink: string | null; caption: string | null; mediaType: string | null; createdAt: string }

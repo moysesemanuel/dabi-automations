@@ -13,7 +13,7 @@ export function ReplyBox({ orgId, contactId, canWrite, reply }: { orgId: string;
   const area = useRef<HTMLTextAreaElement>(null);
 
   const blocked = !canWrite ? "Só administradores podem responder."
-    : !reply.sendEnabled ? "O envio de mensagens está desativado neste ambiente."
+    : !reply.sendEnabled ? "O envio manual de mensagens está desativado neste ambiente."
     : !reply.windowOpen ? "A janela de 24 horas para responder terminou. Só é possível responder depois que a pessoa escrever de novo."
     : null;
   const bytes = new TextEncoder().encode(text).length;

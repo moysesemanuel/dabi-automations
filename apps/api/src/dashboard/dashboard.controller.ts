@@ -1,10 +1,16 @@
 import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { loadEnv } from "@dabi/config";
+import { loadEnv, sendControls } from "@dabi/config";
 import { OrgGuard } from "../orgs/org.guard";
 import { DashboardService } from "./dashboard.service";
 
 const num = (v?: string) => (v === undefined || v === "" ? undefined : Number(v));
+
+/** Estado efetivo de cada tipo de envio (trava geral E controle próprio), sem expor valores de configuração. */
+export function sendingState(env: Parameters<typeof sendControls>[0]) {
+  const c = sendControls(env);
+  return { global: c.global, manualReplies: c.manual, directMessages: c.autoDm, publicReplies: c.publicReply };
+}
 
 /** Leituras do painel. Todas exigem login e participação na organização (OrgGuard). */
 @Controller("orgs/:orgId")
@@ -16,8 +22,7 @@ export class DashboardController {
   @Get("overview")
   async overview(@Param("orgId") orgId: string) {
     const env = loadEnv();
-    // Informa ao painel se o servidor está de fato enviando (DM e resposta pública).
-    return { ...(await this.svc.overview(orgId)), sending: { directMessages: env.INSTAGRAM_SEND_ENABLED === "true", publicReplies: env.INSTAGRAM_PUBLIC_REPLY_ENABLED === "true" } };
+    return { ...(await this.svc.overview(orgId)), sending: sendingState(env) };
   }
 
   /** Eventos que requerem análise (needs_review): IDs internos e textos fixos, sem dados do comentário. */

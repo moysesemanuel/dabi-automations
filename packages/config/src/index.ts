@@ -40,11 +40,16 @@ const schema = z.object({
   SUPPORT_EMAIL: z.union([z.literal(""), z.string().email()]).default(""),
   WEB_URL: z.string().default("http://localhost:3000"),
   // Registro público desligado por padrão; só o 1º usuário pode se cadastrar.
-  // Envio real de respostas privadas. Desligado por padrão: o worker não chama a Meta.
+  // Controles de envio (todos desligados por padrão). Cada tipo de envio exige a trava geral E o seu próprio controle (ver `sendControls`).
+  // Trava geral: com false, nada é enviado à Meta, de nenhum tipo.
   INSTAGRAM_SEND_ENABLED: z.enum(["true", "false"]).default("false"),
-  // Resposta pública automática nos comentários. Desligada por padrão.
+  // Resposta manual pela caixa de entrada (feita por uma pessoa, no app).
+  INSTAGRAM_MANUAL_SEND_ENABLED: z.enum(["true", "false"]).default("false"),
+  // DMs automáticas disparadas por comentários (worker).
+  INSTAGRAM_AUTO_DM_ENABLED: z.enum(["true", "false"]).default("false"),
+  // Resposta pública automática nos comentários (worker).
   INSTAGRAM_PUBLIC_REPLY_ENABLED: z.enum(["true", "false"]).default("false"),
-  // Retomada de entregas PENDING antigas (exige também INSTAGRAM_SEND_ENABLED=true). Desligada por padrão.
+  // Retomada de entregas PENDING antigas (reenvia DMs automáticas: exige trava geral E INSTAGRAM_AUTO_DM_ENABLED). Desligada por padrão.
   INSTAGRAM_RESUME_PENDING_ENABLED: z.enum(["true", "false"]).default("false"),
   // Assinatura de webhooks por conta: vazio = desligado; "*" = qualquer conta; ou lista de IDs do Instagram separados por vírgula.
   INSTAGRAM_WEBHOOK_SUBSCRIBE_ACCOUNTS: z.string().default(""),
@@ -57,6 +62,15 @@ const schema = z.object({
   }
 });
 export type Env = z.infer<typeof schema>;
+
+/** Estado efetivo de cada tipo de envio: trava geral E controle próprio. Um controle nunca liga outro. */
+export interface SendControls { global: boolean; manual: boolean; autoDm: boolean; publicReply: boolean; resume: boolean }
+export function sendControls(e: Partial<Pick<Env, "INSTAGRAM_SEND_ENABLED" | "INSTAGRAM_MANUAL_SEND_ENABLED" | "INSTAGRAM_AUTO_DM_ENABLED" | "INSTAGRAM_PUBLIC_REPLY_ENABLED" | "INSTAGRAM_RESUME_PENDING_ENABLED">>): SendControls {
+  const on = (v?: string) => v === "true";
+  const global = on(e.INSTAGRAM_SEND_ENABLED);
+  const autoDm = global && on(e.INSTAGRAM_AUTO_DM_ENABLED);
+  return { global, manual: global && on(e.INSTAGRAM_MANUAL_SEND_ENABLED), autoDm, publicReply: global && on(e.INSTAGRAM_PUBLIC_REPLY_ENABLED), resume: autoDm && on(e.INSTAGRAM_RESUME_PENDING_ENABLED) };
+}
 export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => schema.parse(source);
 
 /** AES-256-GCM. A chave (32 bytes, base64) vem do ambiente, nunca do banco. */

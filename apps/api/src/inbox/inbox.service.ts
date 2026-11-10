@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException, UnprocessableEntityException } from "@nestjs/common";
 import { classifyMetaError, flagsCredentialForReconnect, INBOX_REPLY_WINDOW_HOURS, MESSAGE_RETENTION_DAYS, type InboxQuery } from "@dabi/contracts";
-import { decryptToken, loadEnv } from "@dabi/config";
+import { decryptToken, loadEnv, sendControls } from "@dabi/config";
 import { AuditService } from "../audit/audit.service";
 import { markNeedsReconnect } from "../instagram/credential-status";
 import { PrismaService } from "../prisma/prisma.module";
@@ -20,7 +20,7 @@ export class InboxService {
   private cfg() {
     if (this.deps?.env) return this.deps.env;
     const e = loadEnv();
-    return { sendEnabled: e.INSTAGRAM_SEND_ENABLED === "true", tokenEncryptionKey: e.TOKEN_ENCRYPTION_KEY, graphVersion: e.META_GRAPH_VERSION };
+    return { sendEnabled: sendControls(e).manual, tokenEncryptionKey: e.TOKEN_ENCRYPTION_KEY, graphVersion: e.META_GRAPH_VERSION };
   }
 
   /** Estado do envio manual para a conversa: o interruptor global e a janela de 24 h desde a última mensagem RECEBIDA. */
@@ -95,7 +95,7 @@ export class InboxService {
   }
 
   /**
-   * Envia uma resposta de TEXTO. Recusa (sem chamar a Meta) se: o envio estiver desligado (INSTAGRAM_SEND_ENABLED), a janela de 24 h
+   * Envia uma resposta de TEXTO. Recusa (sem chamar a Meta) se: o envio estiver desligado (INSTAGRAM_SEND_ENABLED e INSTAGRAM_MANUAL_SEND_ENABLED), a janela de 24 h
    * tiver vencido, a conta estiver sem credencial ou precisando reconectar. Só grava a mensagem se a Meta confirmar (message_id);
    * erro de rede/5xx é incerto e NÃO grava nem reenvia às cegas. O token nunca sai daqui e o texto não vai para o log nem para a auditoria.
    */
@@ -104,7 +104,7 @@ export class InboxService {
       const c = await this.prisma.contact.findFirst({ where: { id: contactId, organizationId }, include: { socialAccount: { include: { credential: true } } } });
       if (!c) throw new NotFoundException("Conversa não encontrada.");
       const st = await this.replyState(organizationId, contactId);
-      if (!st.sendEnabled) throw new ConflictException("O envio de mensagens está desativado neste ambiente.");
+      if (!st.sendEnabled) throw new ConflictException("O envio manual de mensagens está desativado neste ambiente.");
       if (!st.windowOpen) throw new ConflictException(`A janela de ${INBOX_REPLY_WINDOW_HOURS} horas para responder terminou. Só é possível responder depois que a pessoa escrever de novo.`);
       const acc = c.socialAccount; const cred = acc.credential;
       if (!cred || acc.disconnectedAt) throw new ConflictException("A conta não está conectada. Reconecte-a em Contas.");
