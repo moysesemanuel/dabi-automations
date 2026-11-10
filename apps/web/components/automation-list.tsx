@@ -22,12 +22,13 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
 
   return (
     <>
-      <div className="toolbar" role="search">
-        <div className="field grow"><label htmlFor="al-q" className="sr-only">Buscar automações</label>
-          <input id="al-q" type="search" placeholder="Buscar por palavra-chave ou mensagem…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="al-filters" role="search">
+        <div className="al-search"><label htmlFor="al-q" className="sr-only">Pesquisar automações</label>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input id="al-q" type="search" placeholder="Pesquisar todas as automações" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="field"><label htmlFor="al-st" className="sr-only">Estado</label>
           <select id="al-st" value={st} onChange={(e) => setSt(e.target.value as typeof st)}>
-            <option value="ALL">Todas</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Desativadas</option>
+            <option value="ALL">Todos os estados</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Pausadas</option>
           </select></div>
         <span className="muted nowrap" aria-live="polite">{shown.length} de {rows.length}</span>
       </div>
@@ -35,38 +36,43 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
       {shown.length === 0 ? (
         <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setSt("ALL"); }}>Limpar filtros</button></div>
       ) : (
-        <ul className="alist">
-          {shown.map(({ a, update, toggle }) => {
-            const active = a.status === "ACTIVE";
-            return (
-              <li key={a.id} className="card arow">
-                <div className="arow-main">
-                  <div className="row">
-                    <span className={`badge ${active ? "ok" : ""}`}>{active ? "Ativa" : "Desativada"}</span>
-                    <Link className="arow-title" href={`${base}/${a.id}`}><strong>{a.keyword}</strong><span className="sr-only"> — ver detalhes</span></Link>
-                  </div>
-                  <p className="cell-sub">
-                    Quando alguém comenta {a.media.permalink ? <a className="action-link" href={a.media.permalink} target="_blank" rel="noopener noreferrer">em uma publicação<span className="sr-only"> (abre em nova aba)</span></a> : "em uma publicação"} com “{a.keyword}”
-                  </p>
-                  <div className="row">
-                    {a.dmEnabled && <span className="badge accent">{a.replyFormat === "BUTTON" ? "DM com botão" : "DM com texto"}</span>}
-                    {a.publicReplyEnabled && <span className="badge accent">Resposta pública</span>}
-                  </div>
-                  {a.dmEnabled && <p className="cell-sub clamp">{a.replyMessage}</p>}
-                </div>
-                <div className="arow-side">
-                  <span className="cell-sub nowrap">Modificada {timeAgo(a.updatedAt ?? a.createdAt)}</span>
-                  {writable && (
-                    <div className="row">
-                      <AutomationDialog mode="edit" action={update} initial={a} triggerLabel="Editar" triggerClass="btn small" ariaLabel={`Editar automação ${a.keyword}`} />
-                      <StatusToggle what={a.keyword} active={active} action={toggle} />
+        <>
+          <div className="al-head" aria-hidden="true"><span>Nome</span><span>Execuções</span><span>CTR</span><span>Modificado</span></div>
+          <ul className="al-rows">
+            {shown.map(({ a, update, toggle }) => {
+              const active = a.status === "ACTIVE";
+              return (
+                <li key={a.id} className="al-row">
+                  <div className="al-name">
+                    <div className="al-title">
+                      <span className={`al-tag ${active ? "live" : ""}`}>{active ? "ATIVA" : "PAUSADA"}</span>
+                      <Link className="arow-title" href={`${base}/${a.id}`}><strong>{a.keyword}</strong><span className="sr-only"> — ver detalhes</span></Link>
                     </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <p className="al-trigger">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
+                      Quando alguém comenta {a.media.permalink ? <a className="action-link" href={a.media.permalink} target="_blank" rel="noopener noreferrer">em uma publicação<span className="sr-only"> (abre em nova aba)</span></a> : "em uma publicação"} com “{a.keyword}”
+                    </p>
+                    <div className="row">
+                      {a.dmEnabled && <span className="badge accent">{a.replyFormat === "BUTTON" ? "DM com botão" : "DM com texto"}</span>}
+                      {a.publicReplyEnabled && <span className="badge accent">Resposta pública</span>}
+                    </div>
+                  </div>
+                  <div className="al-num"><span>—</span><small>indisponível</small></div>
+                  <div className="al-num"><span>N/A</span><small>indisponível</small></div>
+                  <div className="al-mod">
+                    <span>{timeAgo(a.updatedAt ?? a.createdAt)}</span>
+                    {writable && (
+                      <div className="row">
+                        <AutomationDialog mode="edit" action={update} initial={a} triggerLabel="Editar" triggerClass="btn small" ariaLabel={`Editar automação ${a.keyword}`} />
+                        <StatusToggle what={a.keyword} active={active} action={toggle} />
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </>
   );

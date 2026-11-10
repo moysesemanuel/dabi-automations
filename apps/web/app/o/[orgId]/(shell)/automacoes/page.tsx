@@ -26,7 +26,7 @@ export default async function AutomationsPage({ params, searchParams }: { params
   return (
     <>
       <div className="page-head">
-        <div><h1>Automações</h1><p>O que acontece quando alguém comenta uma palavra-chave.</p></div>
+        <div><h1>Minhas automações</h1><p>O que acontece quando alguém comenta uma palavra-chave.</p></div>
         {canCreate && <Link className="btn primary" href={`/o/${orgId}/automacoes/nova${publicacao ? `?publicacao=${encodeURIComponent(publicacao)}` : ""}`}>Nova automação</Link>}
       </div>
 

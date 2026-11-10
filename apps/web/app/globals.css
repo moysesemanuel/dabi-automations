@@ -467,3 +467,26 @@ tr.is-hidden td { opacity: .55; }
 .cd-main { display: grid; align-content: start; gap: .75rem; padding: 1.5rem 1.5rem 1.75rem; }
 .cd-name { font-size: 1.25rem; overflow-wrap: anywhere; } .cd-main h4 { margin-block-start: .75rem; font-size: .9375rem; color: var(--muted); }
 @media (max-width: 720px) { .cd-grid { grid-template-columns: minmax(0, 1fr); } .cd-main { padding: 1.25rem; } }
+
+/* Lista de automações (estilo tabela de cartões) */
+.al-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.al-search { position: relative; flex: 1 1 16rem; max-inline-size: 22rem; }
+.al-search svg { position: absolute; inset-inline-start: .7rem; inset-block-start: 50%; translate: 0 -50%; inline-size: 1.05rem; block-size: 1.05rem; color: var(--muted); pointer-events: none; }
+.al-search input { padding-inline-start: 2.25rem; }
+.al-head, .al-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 5rem 11rem; gap: 1rem; align-items: start; }
+.al-head { padding: 0 1.1rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.al-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.al-row { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+.al-name { display: grid; gap: .5rem; min-inline-size: 0; }
+.al-title { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.al-tag { font-size: .6875rem; font-weight: 700; letter-spacing: .04em; padding: .15rem .45rem; border-radius: 4px; background: var(--surface-2); color: var(--muted); }
+.al-tag.live { background: var(--ok); color: #fff; }
+.al-trigger { display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--muted); font-size: .8125rem; flex-wrap: wrap; }
+.al-trigger svg { inline-size: 1rem; block-size: 1rem; flex: none; color: var(--accent); }
+.al-num { display: grid; gap: .1rem; font-weight: 600; } .al-num small { color: var(--muted); font-weight: 400; font-size: .7rem; }
+.al-mod { display: grid; gap: .5rem; color: var(--muted); font-size: .875rem; }
+@media (max-width: 720px) {
+  .al-head { display: none; }
+  .al-row { grid-template-columns: 1fr 1fr; }
+  .al-name, .al-mod { grid-column: 1 / -1; }
+}
