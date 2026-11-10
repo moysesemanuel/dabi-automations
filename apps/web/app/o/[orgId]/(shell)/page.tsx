@@ -3,6 +3,7 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import type { AttentionEvents, History, Overview, Profile } from "@/lib/types";
 import { SendingNotice } from "@/components/sending-notice";
+import { Carousel } from "@/components/carousel";
 
 export const metadata: Metadata = { title: "Visão geral" };
 
@@ -29,7 +30,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
   const week = async (path: string) => {
     const h = await apiGet<History>(`/orgs/${orgId}/${path}?pageSize=50`);
     const inWin = h.items.filter((i) => new Date(i.createdAt).getTime() >= since);
-    return { sent: inWin.filter((i) => i.status === "SENT").length, failed: inWin.filter((i) => i.status === "FAILED" || i.status === "UNKNOWN").length, capped: h.total > h.items.length && inWin.length === h.items.length };
+    const byKeyword = new Map<string, number>();
+    for (const i of inWin) if (i.status === "SENT") byKeyword.set(i.automation.keyword, (byKeyword.get(i.automation.keyword) ?? 0) + 1);
+    return { top: [...byKeyword.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3), sent: inWin.filter((i) => i.status === "SENT").length, failed: inWin.filter((i) => i.status === "FAILED" || i.status === "UNKNOWN").length, capped: h.total > h.items.length && inWin.length === h.items.length };
   };
   const [dm7, pr7] = await Promise.all([week("deliveries"), week("public-replies")]);
   const plus = (n: number, capped: boolean) => (capped ? `${n}+` : String(n));
@@ -112,11 +115,20 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
       </section>
 
       <section aria-labelledby="w7-title" className="block">
-        <h2 id="w7-title" className="block-title">Seus últimos 7 dias <span className="muted small-note">desempenho das automações</span></h2>
-        <div className="stats">
-          <div className="card stat"><span className="label">Mensagens privadas enviadas</span><span className="num">{plus(dm7.sent, dm7.capped)}</span><span className="hint">{dm7.failed} falha(s) ou incerta(s)</span></div>
-          <div className="card stat"><span className="label">Respostas públicas</span><span className="num">{plus(pr7.sent, pr7.capped)}</span><span className="hint">{pr7.failed} falha(s) ou incerta(s)</span></div>
-        </div>
+        <h2 id="w7-title" className="block-title">Seus últimos 7 dias</h2>
+        <p className="muted">Desempenho das suas automações, atualizado em {new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(/\.$/, "")}.</p>
+        <Carousel label="Últimos 7 dias">
+          <li className="card w7"><strong>Mensagens privadas</strong><span className="num">{plus(dm7.sent, dm7.capped)}</span><span className="hint">enviadas · {dm7.failed} falha(s) ou incerta(s)</span></li>
+          <li className="card w7"><strong>Respostas públicas</strong><span className="num">{plus(pr7.sent, pr7.capped)}</span><span className="hint">publicadas · {pr7.failed} falha(s) ou incerta(s)</span></li>
+          <li className="card w7">
+            <strong>Top engajamento</strong>
+            {dm7.top.length === 0 ? <span className="hint">Sem envios nos últimos 7 dias. <Link href={`${base}/automacoes/nova`}>Criar automação</Link></span> : (
+              <ol className="top-list">{dm7.top.map(([k, n]) => <li key={k}><code>{k}</code><span className="muted">{n} {n === 1 ? "envio" : "envios"}</span></li>)}</ol>
+            )}
+          </li>
+          <li className="card w7"><strong>Tempo economizado</strong><span className="num">{dm7.sent + pr7.sent === 0 ? "—" : `~${plus(dm7.sent + pr7.sent, dm7.capped || pr7.capped)} min`}</span><span className="hint">Estimativa: 1 minuto por mensagem ou resposta enviada.</span></li>
+          <li className="card w7 off"><strong>Contatos captados</strong><span className="hint">Ainda não disponível: a captura de e-mail e telefone não faz parte desta versão.</span></li>
+        </Carousel>
       </section>
     </>
   );

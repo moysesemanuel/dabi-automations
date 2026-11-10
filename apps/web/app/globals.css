@@ -345,3 +345,15 @@ progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-
 .checklist .chev-r { margin-inline-start: auto; color: var(--muted); }
 .next-grid { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
 .next .progress-row { margin-block: .25rem; }
+.carousel { position: relative; display: grid; gap: .5rem; }
+.carousel-nav { position: absolute; inset-block-start: -2.9rem; inset-inline-end: 0; display: flex; gap: .5rem; }
+.icon-btn { inline-size: 2rem; block-size: 2rem; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+.carousel-track { list-style: none; margin: 0; padding: .25rem; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.carousel-track::-webkit-scrollbar { display: none; }
+.w7 { flex: 0 0 min(18rem, 80%); scroll-snap-align: start; display: grid; gap: .35rem; align-content: start; min-block-size: 7.5rem; }
+.w7 .num { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.w7 .hint { font-size: .8125rem; color: var(--muted); }
+.w7.off { background: var(--surface-2); box-shadow: none; }
+.top-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.top-list li { display: flex; justify-content: space-between; gap: .5rem; font-size: .875rem; }
