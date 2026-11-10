@@ -5,6 +5,7 @@ import type { Account, InboxPage, InboxThread } from "@/lib/types";
 import { contactLabel, initials, SubscriptionBadge } from "@/components/contact-bits";
 import { InstagramGlyph } from "@/components/instagram-glyph";
 import { RelativeTime } from "@/components/relative-time";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { ScrollEnd } from "@/components/scroll-end";
 import { formatDateTime } from "@/lib/format";
 
@@ -36,6 +37,7 @@ export default async function InboxPageView({ params, searchParams }: { params: 
 
   return (
     <div className="inbox">
+      <AutoRefresh seconds={5} />
       <section className="inbox-list" aria-label="Conversas">
         <form className="inbox-filters" method="get" role="search">
           <label className="sr-only" htmlFor="ib-q">Pesquisar conversas por @usuário</label>
@@ -88,7 +90,7 @@ export default async function InboxPageView({ params, searchParams }: { params: 
               <SubscriptionBadge s={thread.contact.subscription} />
             </header>
             <div className="inbox-channel"><InstagramGlyph size={18} /> Instagram</div>
-            <ScrollEnd className="inbox-msgs" watch={thread.contact.id + thread.messages.length}>
+            <ScrollEnd className="inbox-msgs" conversation={thread.contact.id} count={thread.messages.length}>
               {thread.messages.map((m) => (
                 <div key={m.id} className={`msg ${m.direction === "OUT" ? "out" : "in"}`}>
                   {m.attachmentKind && <p className="msg-att">{attach(m.attachmentKind)}<br /><small>Conteúdo indisponível</small></p>}
