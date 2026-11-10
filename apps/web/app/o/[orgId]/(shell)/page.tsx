@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import type { AttentionEvents, Overview, Profile } from "@/lib/types";
+import type { AttentionEvents, History, Overview, Profile } from "@/lib/types";
 import { SendingNotice } from "@/components/sending-notice";
 
 export const metadata: Metadata = { title: "Visão geral" };
@@ -24,6 +24,23 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
     { done: o.automations.active + o.automations.paused > 0, text: "Criar a primeira automação", href: `${base}/automacoes/nova` },
     { done: o.automations.active > 0, text: "Deixar uma automação ativa", href: `${base}/automacoes` },
   ];
+  // Últimos 7 dias: a API não filtra por período; conta as 50 mais recentes de cada tipo (se todas couberem na janela, mostra "50+").
+  const since = Date.now() - 7 * 86_400_000;
+  const week = async (path: string) => {
+    const h = await apiGet<History>(`/orgs/${orgId}/${path}?pageSize=50`);
+    const inWin = h.items.filter((i) => new Date(i.createdAt).getTime() >= since);
+    return { sent: inWin.filter((i) => i.status === "SENT").length, failed: inWin.filter((i) => i.status === "FAILED" || i.status === "UNKNOWN").length, capped: h.total > h.items.length && inWin.length === h.items.length };
+  };
+  const [dm7, pr7] = await Promise.all([week("deliveries"), week("public-replies")]);
+  const plus = (n: number, capped: boolean) => (capped ? `${n}+` : String(n));
+  const next: { eyebrow: string; title: string; href: string; cta: string }[] = [];
+  if (o.needsReconnect > 0) next.push({ eyebrow: "Atenção", title: "Reconecte a conta que perdeu o acesso para voltar a receber comentários.", href: `${base}/contas`, cta: "Ver contas" });
+  if (o.accounts === 0) next.push({ eyebrow: "Primeiros passos", title: "Conecte uma conta do Instagram para começar.", href: `${base}/contas`, cta: "Conectar conta" });
+  else if (o.media === 0) next.push({ eyebrow: "Primeiros passos", title: "Sincronize as publicações para escolher em qual criar a automação.", href: `${base}/publicacoes`, cta: "Ir para Publicações" });
+  if (o.accounts > 0 && o.automations.active + o.automations.paused === 0) next.push({ eyebrow: "Próximo passo", title: "Crie sua primeira automação com o assistente guiado.", href: `${base}/automacoes/nova`, cta: "Criar automação" });
+  if (o.automations.paused > 0 && o.automations.active === 0) next.push({ eyebrow: "Desativadas", title: "Você tem automações desativadas. Reative para voltar a responder.", href: `${base}/automacoes`, cta: "Ver automações" });
+  if (problems > 0) next.push({ eyebrow: "Envios", title: `${problems} ${problems === 1 ? "envio precisa" : "envios precisam"} de atenção. Veja o motivo de cada um.`, href: `${base}/historico`, cta: "Ver histórico" });
+  if (!o.sending.directMessages) next.push({ eyebrow: "Ambiente", title: "O envio de mensagens está desligado. Você configura tudo, mas nada é enviado até ser ativado.", href: `${base}/ajuda`, cta: "Saiba mais" });
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
@@ -86,6 +103,17 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
         </section>
       )}
 
+      {next.length > 0 && (
+        <section aria-labelledby="next-title" className="block">
+          <h2 id="next-title" className="block-title">Suas próximas melhores ações</h2>
+          <div className="next-grid">
+            {next.slice(0, 3).map((n) => (
+              <div className="card next" key={n.title}><span className="eyebrow">{n.eyebrow}</span><strong>{n.title}</strong><Link className="btn small" href={n.href}>{n.cta}</Link></div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="res-title" className="block">
         <h2 id="res-title" className="block-title">Resultados <span className="muted small-note">totais desde o início</span></h2>
         <div className="stats">
@@ -93,6 +121,14 @@ export default async function OverviewPage({ params }: { params: Promise<{ orgId
           <div className="card stat"><span className="label">Mensagens privadas enviadas</span><span className="num">{o.directMessages.SENT}</span><span className="hint">{o.directMessages.FAILED} falha(s) · {o.directMessages.UNKNOWN} incerta(s)</span></div>
           <div className="card stat"><span className="label">Respostas públicas</span><span className="num">{o.publicReplies.SENT}</span><span className="hint">{o.publicReplies.FAILED} falha(s) · {o.publicReplies.UNKNOWN} incerta(s)</span></div>
           <div className="card stat"><span className="label">Publicações sincronizadas</span><span className="num">{o.media}</span></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="w7-title" className="block">
+        <h2 id="w7-title" className="block-title">Seus últimos 7 dias <span className="muted small-note">desempenho das automações</span></h2>
+        <div className="stats">
+          <div className="card stat"><span className="label">Mensagens privadas enviadas</span><span className="num">{plus(dm7.sent, dm7.capped)}</span><span className="hint">{dm7.failed} falha(s) ou incerta(s)</span></div>
+          <div className="card stat"><span className="label">Respostas públicas</span><span className="num">{plus(pr7.sent, pr7.capped)}</span><span className="hint">{pr7.failed} falha(s) ou incerta(s)</span></div>
         </div>
       </section>
     </>
