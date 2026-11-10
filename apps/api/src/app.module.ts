@@ -4,6 +4,8 @@ import { AuditService } from "./audit/audit.service";
 import { AuthController } from "./auth/auth.controller";
 import { AuthService } from "./auth/auth.service";
 import { LoginThrottle } from "./auth/login-throttle";
+import { ContactsController } from "./contacts/contacts.controller";
+import { ContactsService } from "./contacts/contacts.service";
 import { DashboardController } from "./dashboard/dashboard.controller";
 import { DashboardService } from "./dashboard/dashboard.service";
 import { HealthController } from "./health/health.controller";
@@ -27,7 +29,7 @@ import { WebhooksService } from "./webhooks/webhooks.service";
 
 @Module({
   imports: [PrismaModule, JwtModule.register({})],
-  controllers: [HealthController, WebhooksController, AuthController, OrgsController, MediaController, AutomationsController, DashboardController, TeamController, InvitationsController, InstagramOAuthController, ConnectionOnboardingController, AccountActionsController],
-  providers: [WebhooksService, AuthService, LoginThrottle, AuditService, OrgGuard, InstagramAccountsService, MediaService, AutomationsService, DashboardService, TeamService, InvitationsService, InstagramOAuthService, ConnectionOnboardingService, AccountActionsService],
+  controllers: [HealthController, WebhooksController, AuthController, OrgsController, MediaController, AutomationsController, DashboardController, ContactsController, TeamController, InvitationsController, InstagramOAuthController, ConnectionOnboardingController, AccountActionsController],
+  providers: [WebhooksService, AuthService, LoginThrottle, AuditService, OrgGuard, InstagramAccountsService, MediaService, AutomationsService, DashboardService, ContactsService, TeamService, InvitationsService, InstagramOAuthService, ConnectionOnboardingService, AccountActionsService],
 })
 export class AppModule {}
