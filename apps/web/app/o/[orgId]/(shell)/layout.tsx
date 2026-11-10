@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import type { Membership, Profile } from "@/lib/types";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { TopbarTitle } from "@/components/topbar-title";
 import { Nav } from "@/components/nav";
 import { AccountMenu } from "@/components/account-menu";
 import { ThemeDialog } from "@/components/theme-dialog";
@@ -35,7 +36,10 @@ export default async function OrgLayout({ children, params }: { children: React.
           </div>
         </div>
       </aside>
-      <main className="main" id="conteudo" tabIndex={-1}>{children}</main>
+      <div className="main-wrap">
+        <header className="topbar"><TopbarTitle /></header>
+        <main className="main" id="conteudo" tabIndex={-1}>{children}</main>
+      </div>
     </div>
   );
 }
