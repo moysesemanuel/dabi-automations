@@ -287,3 +287,10 @@ progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-
 @media (min-width: 760px) { .arow { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } .arow-side { justify-items: end; } }
 .arow-main { display: grid; gap: .45rem; min-inline-size: 0; } .arow-side { display: grid; gap: .5rem; align-content: start; }
 .arow-title { font-size: 1.05rem; overflow-wrap: anywhere; }
+.arow-title { color: var(--text); text-decoration: none; } .arow-title:hover strong { text-decoration: underline; }
+.detail { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .detail { grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); } }
+.detail-cfg { display: grid; gap: 1.25rem; } .cfg-block { display: grid; gap: .35rem; } .cfg-block h3 { font-size: 1.05rem; }
+.quote { padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.break { overflow-wrap: anywhere; } .detail-res { display: grid; gap: 1.25rem; min-inline-size: 0; }
+.plain-list { list-style: none; margin: 0; padding: 1rem 1.25rem; display: grid; gap: .6rem; }

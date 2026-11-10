@@ -41,7 +41,7 @@ export default async function AutomationsPage({ params, searchParams }: { params
           {accounts.length === 0 ? <Link className="action-link" href={`/o/${orgId}/contas`}>Ir para Contas</Link> : media.length === 0 ? <Link className="action-link" href={`/o/${orgId}/publicacoes`}>Ir para Publicações</Link> : <Link className="btn primary" href={`/o/${orgId}/automacoes/nova`}>Criar automação</Link>}
         </div>
       ) : (
-        <AutomationList writable={writable} rows={automations.map((a) => ({ a, update: updateAutomation.bind(null, orgId, a.id), toggle: setAutomationStatus.bind(null, orgId, a.id, a.status === "ACTIVE" ? "PAUSED" : "ACTIVE") }))} />
+        <AutomationList base={`/o/${orgId}/automacoes`} writable={writable} rows={automations.map((a) => ({ a, update: updateAutomation.bind(null, orgId, a.id), toggle: setAutomationStatus.bind(null, orgId, a.id, a.status === "ACTIVE" ? "PAUSED" : "ACTIVE") }))} />
       )}
     </>
   );

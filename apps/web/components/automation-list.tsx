@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { Automation } from "@/lib/types";
 import { AutomationDialog } from "@/components/automation-dialog";
 import { StatusToggle } from "@/components/status-toggle";
@@ -11,7 +12,7 @@ type ToggleAction = (prev: FormState | undefined) => Promise<FormState>;
 export interface AutomationRow { a: Automation; update: Action; toggle: ToggleAction }
 
 /** Lista no estilo "cartões": estado em destaque, busca e filtro por estado (no navegador; poucos itens). */
-export function AutomationList({ rows, writable }: { rows: AutomationRow[]; writable: boolean }) {
+export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]; writable: boolean; base: string }) {
   const [q, setQ] = useState("");
   const [st, setSt] = useState<"ALL" | "ACTIVE" | "PAUSED">("ALL");
   const shown = useMemo(() => {
@@ -42,7 +43,7 @@ export function AutomationList({ rows, writable }: { rows: AutomationRow[]; writ
                 <div className="arow-main">
                   <div className="row">
                     <span className={`badge ${active ? "ok" : ""}`}>{active ? "Ativa" : "Desativada"}</span>
-                    <strong className="arow-title">{a.keyword}</strong>
+                    <Link className="arow-title" href={`${base}/${a.id}`}><strong>{a.keyword}</strong><span className="sr-only"> — ver detalhes</span></Link>
                   </div>
                   <p className="cell-sub">
                     Quando alguém comenta {a.media.permalink ? <a className="action-link" href={a.media.permalink} target="_blank" rel="noopener noreferrer">em uma publicação<span className="sr-only"> (abre em nova aba)</span></a> : "em uma publicação"} com “{a.keyword}”
