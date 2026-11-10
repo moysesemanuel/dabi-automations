@@ -262,3 +262,28 @@ dialog::backdrop { background: rgb(8 10 16 / 55%); overflow: hidden; overscroll-
 .ph-input { margin: .5rem .75rem .75rem; padding: .45rem .8rem; border: 1px solid #2c2f3b; border-radius: 99px; color: var(--ph-mut); }
 .ph-note { font-size: .75rem; color: var(--muted); text-align: center; max-inline-size: 18rem; }
 .pick .badge { justify-self: start; }
+
+/* ---------- Telas internas (referência: saudação, "comece aqui", cartões) ---------- */
+.hello { font-size: clamp(1.6rem, 3.4vw, 2.1rem); letter-spacing: -.02em; }
+.block { display: grid; gap: .75rem; }
+.block-title { font-size: 1.125rem; } .small-note { font-size: .8125rem; font-weight: 400; margin-inline-start: .4rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.tile { display: grid; gap: .6rem; align-content: space-between; padding: 1.1rem 1.25rem; min-block-size: 7rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+.tile:hover { border-color: var(--accent); }
+.tile strong { font-weight: 600; line-height: 1.35; }
+.tile .tag { color: var(--accent); font-size: .8125rem; font-weight: 600; }
+.progress-row { display: flex; align-items: center; gap: .75rem; margin-block-end: .75rem; }
+progress { flex: 1; block-size: .5rem; border: 0; border-radius: 99px; overflow: hidden; background: var(--border); accent-color: var(--accent); }
+progress::-webkit-progress-bar { background: var(--border); } progress::-webkit-progress-value { background: var(--accent); } progress::-moz-progress-bar { background: var(--accent); }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.checklist a { display: flex; align-items: center; gap: .65rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none; background: var(--surface-2); }
+.checklist a:hover { border-color: var(--accent); }
+.checklist .tick { display: inline-grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border-radius: 50%; border: 1.5px solid var(--border); font-size: .75rem; flex: none; }
+.checklist a.done { color: var(--muted); } .checklist a.done .tick { background: var(--ok); border-color: var(--ok); color: #fff; } .checklist a.done span:nth-child(2) { text-decoration: line-through; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.toolbar .grow { flex: 1 1 14rem; } input[type="search"] { inline-size: 100%; padding: .6rem .75rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.alist { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.arow { display: grid; gap: .75rem 1.25rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .arow { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } .arow-side { justify-items: end; } }
+.arow-main { display: grid; gap: .45rem; min-inline-size: 0; } .arow-side { display: grid; gap: .5rem; align-content: start; }
+.arow-title { font-size: 1.05rem; overflow-wrap: anywhere; }

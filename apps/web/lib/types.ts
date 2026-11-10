@@ -21,7 +21,7 @@ export interface MediaItem { id: string; socialAccountId: string; providerMediaI
 export interface Automation {
   id: string; socialAccountId: string; mediaId: string; keyword: string; replyMessage: string; linkUrl: string | null;
   replyFormat: "TEXT" | "BUTTON"; buttonTitle: string | null; dmEnabled: boolean; publicReplyEnabled: boolean; publicReplyMessage: string | null;
-  status: "ACTIVE" | "PAUSED"; createdAt: string; media: { providerMediaId: string; permalink: string | null };
+  status: "ACTIVE" | "PAUSED"; createdAt: string; updatedAt: string; media: { providerMediaId: string; permalink: string | null };
 }
 
 export interface HistoryItem {

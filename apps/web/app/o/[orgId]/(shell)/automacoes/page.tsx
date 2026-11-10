@@ -4,8 +4,7 @@ import { apiGet } from "@/lib/api";
 import type { Account, Automation, MediaItem, Overview } from "@/lib/types";
 import { canWrite } from "@/lib/types";
 import { roleIn } from "@/lib/org";
-import { AutomationDialog } from "@/components/automation-dialog";
-import { StatusToggle } from "@/components/status-toggle";
+import { AutomationList } from "@/components/automation-list";
 import { SendingNotice } from "@/components/sending-notice";
 import { setAutomationStatus, updateAutomation } from "./actions";
 
@@ -39,39 +38,10 @@ export default async function AutomationsPage({ params, searchParams }: { params
         <div className="card empty">
           <h2>Nenhuma automação ainda</h2>
           <p>{accounts.length === 0 ? "Primeiro conecte uma conta do Instagram." : media.length === 0 ? "Primeiro sincronize as publicações." : "Crie a primeira para responder automaticamente a um comentário."}</p>
-          {accounts.length === 0 ? <Link className="action-link" href={`/o/${orgId}/contas`}>Ir para Contas</Link> : media.length === 0 ? <Link className="action-link" href={`/o/${orgId}/publicacoes`}>Ir para Publicações</Link> : null}
+          {accounts.length === 0 ? <Link className="action-link" href={`/o/${orgId}/contas`}>Ir para Contas</Link> : media.length === 0 ? <Link className="action-link" href={`/o/${orgId}/publicacoes`}>Ir para Publicações</Link> : <Link className="btn primary" href={`/o/${orgId}/automacoes/nova`}>Criar automação</Link>}
         </div>
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="auto-caption">
-          <table>
-            <caption id="auto-caption" className="sr-only">Automações</caption>
-            <thead><tr><th>Palavra-chave</th><th>Publicação</th><th>O que faz</th><th>Estado</th>{writable && <th>Ações</th>}</tr></thead>
-            <tbody>
-              {automations.map((a) => (
-                <tr key={a.id}>
-                  <td data-label="Palavra-chave"><strong>{a.keyword}</strong></td>
-                  <td data-label="Publicação">{a.media.permalink ? <a className="action-link" href={a.media.permalink} target="_blank" rel="noopener noreferrer">Ver publicação<span className="sr-only"> (abre em nova aba)</span></a> : a.media.providerMediaId}</td>
-                  <td data-label="O que faz">
-                    <div className="row">
-                      {a.dmEnabled && <span className="badge accent">{a.replyFormat === "BUTTON" ? "DM com botão" : "DM com texto"}</span>}
-                      {a.publicReplyEnabled && <span className="badge accent">Resposta pública</span>}
-                    </div>
-                    {a.dmEnabled && <div className="cell-sub clamp">{a.replyMessage}</div>}
-                  </td>
-                  <td data-label="Estado"><span className={`badge ${a.status === "ACTIVE" ? "ok" : ""}`}>{a.status === "ACTIVE" ? "Ativa" : "Pausada"}</span></td>
-                  {writable && (
-                    <td data-label="Ações">
-                      <div className="row">
-                        <AutomationDialog mode="edit" action={updateAutomation.bind(null, orgId, a.id)} initial={a} triggerLabel="Editar" triggerClass="btn small" ariaLabel={`Editar automação ${a.keyword}`} />
-                        <StatusToggle what={a.keyword} active={a.status === "ACTIVE"} action={setAutomationStatus.bind(null, orgId, a.id, a.status === "ACTIVE" ? "PAUSED" : "ACTIVE")} />
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AutomationList writable={writable} rows={automations.map((a) => ({ a, update: updateAutomation.bind(null, orgId, a.id), toggle: setAutomationStatus.bind(null, orgId, a.id, a.status === "ACTIVE" ? "PAUSED" : "ACTIVE") }))} />
       )}
     </>
   );
