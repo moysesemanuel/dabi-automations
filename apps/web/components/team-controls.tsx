@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import type { InviteState, SimpleState } from "@/app/o/[orgId]/equipe/actions";
+import type { InviteState, SimpleState } from "@/app/o/[orgId]/(shell)/equipe/actions";
 
 /** Botão com confirmação em diálogo nativo (ações que removem acesso). */
 export function ConfirmAction({ label, title, body, confirmLabel, action, ariaLabel, className = "btn small danger" }: {

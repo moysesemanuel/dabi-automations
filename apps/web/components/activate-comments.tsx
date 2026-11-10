@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import type { ConnectState } from "@/app/o/[orgId]/contas/actions";
+import type { ConnectState } from "@/app/o/[orgId]/(shell)/contas/actions";
 
 export function ActivateComments({ action, username, retry }: { action: (prev?: ConnectState) => Promise<ConnectState>; username: string; retry: boolean }) {
   const [state, run, pending] = useActionState(action, undefined);

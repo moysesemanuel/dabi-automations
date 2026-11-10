@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { api } from "@/lib/api";
-import type { FormState } from "../actions";
+export interface FormState { ok?: boolean; error?: string }
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const flag = (f: FormData, k: string) => f.get(k) === "on";

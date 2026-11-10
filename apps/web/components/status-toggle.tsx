@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import type { FormState } from "@/app/o/[orgId]/automacoes/actions";
+import type { FormState } from "@/app/o/[orgId]/(shell)/automacoes/actions";
 
 /** Pausar/reativar. Se a API recusar (ex.: palavra-chave repetida), o motivo aparece ao lado. */
 export function StatusToggle({ active, action, what }: { active: boolean; what?: string; action: (prev: FormState | undefined) => Promise<FormState> }) {

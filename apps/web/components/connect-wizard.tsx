@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import type { ConnectState } from "@/app/o/[orgId]/contas/actions";
-import type { ProgressPatch } from "@/app/o/[orgId]/conectar/actions";
+import type { ConnectState } from "@/app/o/[orgId]/(shell)/contas/actions";
+import type { ProgressPatch } from "@/app/o/[orgId]/(shell)/conectar/actions";
 import { GUIDES, type GuideId } from "@/lib/connect-guides";
 import { OUTCOMES, QUESTIONS, allReady, guideFor, helpHref, type Outcome, type Question } from "@/lib/connect-flow";
 import type { ConnectionOnboarding, OnboardingAnswer, OnboardingStep } from "@/lib/types";

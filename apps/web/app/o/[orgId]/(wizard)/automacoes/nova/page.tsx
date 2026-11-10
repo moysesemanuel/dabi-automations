@@ -6,7 +6,6 @@ import type { Account, Automation, MediaItem, Overview } from "@/lib/types";
 import { canWrite } from "@/lib/types";
 import { roleIn } from "@/lib/org";
 import { AutomationWizard, type WizardMedia } from "@/components/automation-wizard";
-import { SendingNotice } from "@/components/sending-notice";
 import { saveWizardAutomation } from "./actions";
 
 export const metadata: Metadata = { title: "Nova automação" };
@@ -25,20 +24,18 @@ export default async function NewAutomationPage({ params, searchParams }: { para
     apiGet<Overview>(`/orgs/${orgId}/overview`),
   ]);
   const base = `/o/${orgId}`;
-  const head = <div className="page-head"><div><h1>Nova automação</h1><p>Em cinco passos, com a prévia da conversa ao lado.</p></div><Link className="btn" href={`${base}/automacoes`}>Cancelar</Link></div>;
+  const empty = (title: string, text: string, href: string, cta: string) => <div className="card empty"><h2>{title}</h2><p>{text}</p><Link className="action-link" href={href}>{cta}</Link></div>;
 
-  if (!canWrite(role)) return <>{head}<div className="card empty"><h2>Sem permissão</h2><p>Só administradores podem criar automações.</p></div></>;
-  if (accounts.length === 0) return <>{head}<div className="card empty"><h2>Conecte uma conta primeiro</h2><p>A automação precisa de uma conta do Instagram conectada.</p><Link className="action-link" href={`${base}/contas`}>Ir para Contas</Link></div></>;
-  if (media.length === 0) return <>{head}<div className="card empty"><h2>Sincronize as publicações primeiro</h2><p>A automação age sobre uma publicação específica.</p><Link className="action-link" href={`${base}/publicacoes`}>Ir para Publicações</Link></div></>;
+  if (!canWrite(role)) return empty("Sem permissão", "Só administradores podem criar automações.", `${base}/automacoes`, "Voltar às automações");
+  if (accounts.length === 0) return empty("Conecte uma conta primeiro", "A automação precisa de uma conta do Instagram conectada.", `${base}/contas`, "Ir para Contas");
+  if (media.length === 0) return empty("Sincronize as publicações primeiro", "A automação age sobre uma publicação específica.", `${base}/publicacoes`, "Ir para Publicações");
 
   const options: WizardMedia[] = media.map((m) => ({
-    id: m.id, socialAccountId: m.socialAccountId, label: label(m), type: m.mediaType ? TYPE[m.mediaType] ?? m.mediaType : null,
+    id: m.id, socialAccountId: m.socialAccountId, label: label(m), caption: m.caption, type: m.mediaType ? TYPE[m.mediaType] ?? m.mediaType : null,
     taken: automations.filter((a) => a.mediaId === m.id).map((a) => normalizeKeyword(a.keyword)),
   }));
   return (
     <>
-      {head}
-      <SendingNotice sending={overview.sending} />
       <AutomationWizard action={saveWizardAutomation.bind(null, orgId)} accounts={accounts} media={options} defaultMediaId={publicacao} sending={overview.sending} />
     </>
   );

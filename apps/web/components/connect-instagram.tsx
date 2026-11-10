@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import type { ConnectState } from "@/app/o/[orgId]/contas/actions";
+import type { ConnectState } from "@/app/o/[orgId]/(shell)/contas/actions";
 
 export function ConnectInstagram({ action, label, ariaLabel, small }: { action: (prev?: ConnectState) => Promise<ConnectState>; label: string; ariaLabel?: string; small?: boolean }) {
   const [state, run, pending] = useActionState(action, undefined);

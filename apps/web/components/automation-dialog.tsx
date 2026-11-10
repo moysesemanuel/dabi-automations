@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BUTTON_TITLE_MAX, PUBLIC_REPLY_MAX, TEMPLATE_TITLE_MAX, validateReplyShape } from "@dabi/contracts";
 import type { Account, Automation } from "@/lib/types";
-import type { FormState } from "@/app/o/[orgId]/automacoes/actions";
+import type { FormState } from "@/app/o/[orgId]/(shell)/automacoes/actions";
 
 export interface MediaOption { id: string; socialAccountId: string; label: string }
 type Action = (prev: FormState | undefined, form: FormData) => Promise<FormState>;
