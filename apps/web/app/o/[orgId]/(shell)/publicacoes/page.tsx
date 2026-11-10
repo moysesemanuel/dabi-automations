@@ -59,7 +59,7 @@ export default async function MediaPage({ params, searchParams }: { params: Prom
                 </div>
                 <p className="clamp">{m.caption || <span className="muted">Sem legenda</span>}</p>
                 <div className="row">
-                  {autos.map((a) => <span key={a.id} className={`badge ${a.status === "ACTIVE" ? "ok" : ""}`}>{a.keyword}{a.status === "PAUSED" ? " (pausada)" : ""}</span>)}
+                  {autos.map((a) => <Link key={a.id} href={`/o/${orgId}/automacoes/${a.id}`} className={`badge ${a.status === "ACTIVE" ? "ok" : ""}`} style={{ textDecoration: "none" }}>{a.keyword}{a.status === "PAUSED" ? " (desativada)" : ""}</Link>)}
                 </div>
                 {writable && <Link className="btn small" href={`/o/${orgId}/automacoes/nova?publicacao=${m.id}`}>{autos.length ? "Nova automação" : "Criar automação"}</Link>}
               </article>

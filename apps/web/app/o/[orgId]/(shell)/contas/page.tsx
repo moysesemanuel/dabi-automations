@@ -55,36 +55,37 @@ export default async function AccountsPage({ params, searchParams }: { params: P
       {accounts.length === 0 ? (
         <div className="card empty"><h2>Nenhuma conta conectada</h2><p>{canWrite(role) ? "Use o botão acima para conectar sua conta do Instagram (precisa ser profissional: comercial ou criador)." : "Peça a um administrador para conectar sua conta do Instagram (precisa ser profissional: comercial ou criador)."}</p></div>
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="accounts-caption">
-          <table>
-            <caption id="accounts-caption" className="sr-only">Contas conectadas</caption>
-            <thead><tr><th>Conta</th><th>Conexão</th><th>Comentários</th><th>Publicações</th><th>Automações</th></tr></thead>
-            <tbody>
-              {accounts.map((a) => {
-                const t = tokenState(a.credential);
-                return (
-                  <tr key={a.id}>
-                    <td data-label="Conta"><strong>@{a.username}</strong><div className="cell-sub">ID {a.providerAccountId}</div></td>
-                    <td data-label="Conexão">
-                      <span className={`badge ${t.cls}`}>{t.label}</span>
-                      <div className="cell-sub">{t.detail}</div>
-                      {a.credential.connected && a.credential.status === "NEEDS_RECONNECT" && writable && <ConnectInstagram small action={reconnectInstagram.bind(null, orgId, a.id)} label="Reconectar" ariaLabel={`Reconectar @${a.username}`} />}
-                      {a.credential.connected && <div className="cell-sub">Acesso via {a.credential.loginMode === "FACEBOOK" ? "Facebook" : "Instagram"}</div>}
-                    </td>
-                    <td data-label="Comentários">
-                      {a.webhookStatus === "SUBSCRIBED" ? (<><span className="badge ok">Ativo</span>{a.webhookSubscribedAt && <div className="cell-sub">desde {formatDate(a.webhookSubscribedAt)}</div>}</>)
-                        : a.webhookStatus === "FAILED" ? (<><span className="badge bad">Falhou</span><div className="cell-sub">{a.webhookError}</div></>)
-                        : <><span className="badge">Não ativado</span><div className="cell-sub">Sem isto, os comentários não chegam ao DaBiChat.</div></>}
-                      {writable && a.webhookStatus !== "SUBSCRIBED" && a.credential.connected && a.credential.status !== "NEEDS_RECONNECT" && <ActivateComments action={activateComments.bind(null, orgId, a.id)} username={a.username} retry={a.webhookStatus === "FAILED"} />}
-                    </td>
-                    <td data-label="Publicações">{a.mediaCount}</td>
-                    <td data-label="Automações">{a.automationCount}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="acc-grid">
+          {accounts.map((a) => {
+            const t = tokenState(a.credential);
+            return (
+              <li key={a.id} className="card acc">
+                <div className="acc-head">
+                  <span className="acc-avatar" aria-hidden="true">{a.username.slice(0, 1).toUpperCase()}</span>
+                  <div><strong>@{a.username}</strong><div className="cell-sub">ID {a.providerAccountId}</div></div>
+                </div>
+                <div className="acc-sec">
+                  <h3>Conexão</h3>
+                  <span className={`badge ${t.cls}`}>{t.label}</span>
+                  <div className="cell-sub">{t.detail}</div>
+                  {a.credential.connected && <div className="cell-sub">Acesso via {a.credential.loginMode === "FACEBOOK" ? "Facebook" : "Instagram"}</div>}
+                  {a.credential.connected && a.credential.status === "NEEDS_RECONNECT" && writable && <ConnectInstagram small action={reconnectInstagram.bind(null, orgId, a.id)} label="Reconectar" ariaLabel={`Reconectar @${a.username}`} />}
+                </div>
+                <div className="acc-sec">
+                  <h3>Comentários</h3>
+                  {a.webhookStatus === "SUBSCRIBED" ? (<><span className="badge ok">Ativo</span>{a.webhookSubscribedAt && <div className="cell-sub">desde {formatDate(a.webhookSubscribedAt)}</div>}</>)
+                    : a.webhookStatus === "FAILED" ? (<><span className="badge bad">Falhou</span><div className="cell-sub">{a.webhookError}</div></>)
+                    : <><span className="badge">Não ativado</span><div className="cell-sub">Sem isto, os comentários não chegam ao DaBiChat.</div></>}
+                  {writable && a.webhookStatus !== "SUBSCRIBED" && a.credential.connected && a.credential.status !== "NEEDS_RECONNECT" && <ActivateComments action={activateComments.bind(null, orgId, a.id)} username={a.username} retry={a.webhookStatus === "FAILED"} />}
+                </div>
+                <dl className="acc-counts">
+                  <div><dt>Publicações</dt><dd>{a.mediaCount}</dd></div>
+                  <div><dt>Automações</dt><dd>{a.automationCount}</dd></div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       <section className="card">
