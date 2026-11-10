@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 export interface PopupOption { value: string; label: string; /** título de grupo: selecionar o grupo vale por todos os itens dele */ group?: boolean; indent?: boolean; checked?: boolean }
 
 /** Seletor com popup (botão + lista), fecha com Esc/clique fora; setas e Enter funcionam. */
-export function PopupSelect({ label, buttonText, options, onPick, muted }: { label: string; buttonText: string; options: PopupOption[]; onPick: (value: string) => void; muted?: boolean }) {
+export function PopupSelect({ label, buttonText, options, onPick, muted, keepOpen }: { label: string; buttonText: string; options: PopupOption[]; onPick: (value: string) => void; muted?: boolean; /** mantém o popup aberto ao escolher (seleção múltipla) */ keepOpen?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -31,7 +31,7 @@ export function PopupSelect({ label, buttonText, options, onPick, muted }: { lab
       {open && (
         <div className="psel-pop" id={id} role="listbox" aria-label={label}>
           {options.map((o) => (
-            <button key={o.value} type="button" role="option" aria-selected={!!o.checked} className={`psel-opt ${o.group ? "grp" : ""} ${o.indent ? "ind" : ""}`} onClick={() => { onPick(o.value); setOpen(false); btn.current?.focus(); }}>
+            <button key={o.value} type="button" role="option" aria-selected={!!o.checked} className={`psel-opt ${o.group ? "grp" : ""} ${o.indent ? "ind" : ""}`} onClick={() => { onPick(o.value); if (!keepOpen) { setOpen(false); btn.current?.focus(); } }}>
               <span>{o.label}</span>{o.checked && <span aria-hidden="true">✓</span>}
             </button>
           ))}

@@ -18,7 +18,7 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
-  const [trg, setTrg] = useState<"" | "instagram" | "comment">("");
+  const [comment, setComment] = useState(false);
   const [active, setActive] = useState(false);
   // Todas as automações de hoje são do Instagram e disparam por comentário: o filtro de gatilho aceita os dois níveis.
   const shown = useMemo(() => {
@@ -39,12 +39,12 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>Pesquisar
           </button>
         )}
-        <PopupSelect label="Gatilho" muted={!trg} buttonText={trg === "comment" ? "Comentários na publicação" : trg === "instagram" ? "Gatilhos do Instagram" : "Qualquer gatilho"}
+        <PopupSelect label="Gatilho" keepOpen muted={!comment} buttonText={comment ? "Comentários na publicação" : "Qualquer gatilho"}
           options={[
-            { value: "instagram", label: "Gatilhos do Instagram", group: true, checked: trg !== "" },
-            { value: "comment", label: "Comentários na publicação", indent: true, checked: trg !== "" },
+            { value: "instagram", label: "Gatilhos do Instagram", group: true, checked: comment },
+            { value: "comment", label: "Comentários na publicação", indent: true, checked: comment },
           ]}
-          onPick={(v) => setTrg((cur) => (cur === v ? "" : (v as "instagram" | "comment")))} />
+          onPick={() => setComment((v) => !v)} />
         <PopupSelect label="Estado do gatilho" muted={!active} buttonText={active ? "Há gatilhos ativos" : "Estados variados do gatilho"}
           options={[
             { value: "all", label: "Estados variados do gatilho", checked: !active },
@@ -56,7 +56,7 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
       <button type="button" className="al-folder" disabled title="Pastas ainda não estão disponíveis">+ Nova pasta <small>(em breve)</small></button>
 
       {shown.length === 0 ? (
-        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setTrg(""); setActive(false); }}>Limpar filtros</button></div>
+        <div className="card empty"><h2>Nada encontrado</h2><p>Nenhuma automação combina com a busca ou o filtro.</p><button type="button" className="btn" onClick={() => { setQ(""); setComment(false); setActive(false); }}>Limpar filtros</button></div>
       ) : (
         <>
           <div className="al-head" aria-hidden="true"><span>Nome</span><span>Execuções</span><span>CTR</span><span>Modificado</span></div>
