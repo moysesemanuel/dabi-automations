@@ -413,11 +413,13 @@ tr.is-hidden td { opacity: .55; }
 .picker-help:hover { color: var(--accent); }
 .linklike { background: transparent; border: 0; color: var(--accent); font: inherit; font-size: .875rem; cursor: pointer; text-decoration: underline; }
 .avatar.xl { inline-size: 5rem; block-size: 5rem; font-size: 1.75rem; }
-.profile-dialog { position: fixed; inset: auto; margin: 0; inline-size: min(20rem, 100% - 1rem); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 16px 40px rgb(0 0 0 / .18); overflow: hidden; }
+.profile-dialog { position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100% - 1rem); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 16px 40px rgb(0 0 0 / .18); overflow: visible; }
+.profile-dialog[data-place="side"]::before { content: ""; position: absolute; inset-inline-start: -7px; inset-block-start: calc(var(--arrow-y, 24px) - 8px + 8px); inline-size: 14px; block-size: 14px; background: var(--surface); border-inline-start: 1px solid var(--border); border-block-end: 1px solid var(--border); transform: rotate(45deg); }
 .profile-dialog::backdrop { background: transparent; }
-.pf-head { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem .75rem 1.25rem; }
-.pf-head h2 { font-size: .9375rem; color: var(--muted); font-weight: 600; }
-.pf-body { display: grid; justify-items: center; gap: .75rem; padding: .25rem 1.25rem 1.25rem; text-align: center; }
+.pf-head { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1.25rem; border-block-end: 1px solid var(--border); }
+.pf-out { display: inline-flex; align-items: center; gap: .4rem; background: transparent; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; } .pf-out svg { inline-size: 1.15rem; block-size: 1.15rem; }
+.pf-head h2 { font-size: 1rem; font-weight: 600; }
+.pf-body { display: grid; justify-items: center; gap: .75rem; padding: 1.25rem; text-align: center; }
 .pf-id { display: grid; gap: .1rem; overflow-wrap: anywhere; } .pf-id strong { font-size: 1.0625rem; }
 .pf-actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin-block-start: .5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--border); inline-size: 100%; }
 .inline-btn { display: inline-flex; align-items: center; gap: .4rem; } .inline-btn svg { inline-size: 1.1rem; block-size: 1.1rem; }
