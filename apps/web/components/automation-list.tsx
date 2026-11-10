@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Automation } from "@/lib/types";
 import { AutomationDialog } from "@/components/automation-dialog";
+import { InstagramGlyph } from "@/components/instagram-glyph";
 import { PopupSelect } from "@/components/popup-select";
 import { StatusToggle } from "@/components/status-toggle";
 import { timeAgo } from "@/lib/format";
@@ -39,10 +40,10 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>Pesquisar
           </button>
         )}
-        <PopupSelect label="Gatilho" keepOpen muted={!comment} buttonText={comment ? "Comentários na publicação" : "Qualquer gatilho"}
+        <PopupSelect label="Gatilho" keepOpen buttonIcon={comment ? <InstagramGlyph size={18} /> : undefined} muted={!comment} buttonText={comment ? "Comentários na publicação" : "Qualquer gatilho"}
           options={[
             { value: "instagram", label: "Gatilhos do Instagram", group: true, checked: comment },
-            { value: "comment", label: "Comentários na publicação", indent: true, checked: comment },
+            { value: "comment", label: "Comentários na publicação", indent: true, icon: <InstagramGlyph size={18} />, checked: comment },
           ]}
           onPick={() => setComment((v) => !v)} />
         <PopupSelect label="Estado do gatilho" muted={!active} buttonText={active ? "Há gatilhos ativos" : "Estados variados do gatilho"}
@@ -71,7 +72,7 @@ export function AutomationList({ rows, writable, base }: { rows: AutomationRow[]
                       <Link className="arow-title" href={`${base}/${a.id}`}><strong>{a.keyword}</strong><span className="sr-only"> — ver detalhes</span></Link>
                     </div>
                     <p className="al-trigger">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
+                      <InstagramGlyph size={16} />
                       Quando alguém comenta {a.media.permalink ? <a className="action-link" href={a.media.permalink} target="_blank" rel="noopener noreferrer">em uma publicação<span className="sr-only"> (abre em nova aba)</span></a> : "em uma publicação"} com “{a.keyword}”
                     </p>
                     <div className="row">

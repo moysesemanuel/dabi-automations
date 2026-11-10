@@ -534,3 +534,4 @@ tr.is-hidden td { opacity: .55; }
 .psel-opt:hover, .psel-opt:focus-visible { background: var(--surface-2); }
 .psel-opt.grp { color: var(--muted); font-size: .875rem; } .psel-opt.ind { padding-inline-start: 1.5rem; }
 .al-filters .srch { min-inline-size: 12rem; }
+.psel-lbl { display: inline-flex; align-items: center; gap: .5rem; }
