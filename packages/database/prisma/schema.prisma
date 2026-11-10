@@ -102,6 +102,7 @@ model Organization {
   deliveries     MessageDelivery[]
   publicReplies  PublicReply[]
   contacts       Contact[]
+  messages       Message[]
   auditLogs      AuditLog[]
   invitations    Invitation[]
   onboarding     ConnectionOnboarding?
@@ -182,6 +183,7 @@ model SocialAccount {
   automations Automation[]
   events      AutomationEvent[]
   contacts    Contact[]
+  messages    Message[]
 
   @@unique([provider, providerAccountId])
   @@index([organizationId])
@@ -431,6 +433,12 @@ model RetentionLease {
 // Interação que originou/atualizou o contato. Hoje só COMMENT (o sistema processa apenas o webhook de comentários).
 enum ContactInteraction {
   COMMENT
+  MESSAGE
+}
+
+enum MessageDirection {
+  IN // o contato escreveu
+  OUT // a conta escreveu (inclui ecos de mensagens enviadas pelo app do Instagram)
 }
 
 // Inscrição = a pessoa pode receber mensagens por uma interação ELEGÍVEL e verificável (ex.: ela escreveu na conversa ou
@@ -455,14 +463,40 @@ model Contact {
   firstInteractionAt DateTime
   lastInteractionAt  DateTime
   lastInteraction    ContactInteraction  @default(COMMENT)
+  lastMessageAt      DateTime? // última mensagem da conversa (caixa de entrada)
   lastAutomationId   String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   socialAccount      SocialAccount       @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
   lastAutomation     Automation?         @relation(fields: [lastAutomationId], references: [id], onDelete: SetNull)
+  messages           Message[]
 
   @@unique([socialAccountId, igUserId])
   @@index([organizationId, lastInteractionAt])
   @@index([organizationId, subscription])
+  @@index([organizationId, lastMessageAt])
+}
+
+/// Mensagem da caixa de entrada. Conteúdo pessoal: `expiresAt` (recebimento + prazo de retenção) esconde a mensagem das consultas;
+/// a exclusão física por job ainda é decisão pendente (retenção). Nunca guardar token nem payload bruto.
+model Message {
+  id                String           @id @default(cuid())
+  organizationId    String
+  socialAccountId   String
+  contactId         String
+  providerMessageId String // mid do Instagram; único por conta (reentrega do webhook não duplica)
+  direction         MessageDirection
+  text              String?
+  attachmentKind    String? // só o tipo (image, video, reel…); sem URL
+  sentAt            DateTime
+  expiresAt         DateTime
+  createdAt         DateTime         @default(now())
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  socialAccount     SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  contact           Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([socialAccountId, providerMessageId])
+  @@index([contactId, sentAt])
+  @@index([expiresAt])
 }

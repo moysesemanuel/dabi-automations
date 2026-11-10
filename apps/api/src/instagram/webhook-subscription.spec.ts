@@ -50,7 +50,7 @@ describe("subscribeAccountWebhook", () => {
     expect(s.calls).toHaveLength(1);
     expect(s.calls[0].url).toBe("https://graph.facebook.com/v23.0/17841/subscribed_apps");
     expect(s.calls[0].init.method).toBe("POST");
-    expect(String(s.calls[0].init.body)).toBe("subscribed_fields=comments");
+    expect(String(s.calls[0].init.body)).toBe("subscribed_fields=comments%2Cmessages");
     expect(s.calls[0].init.headers.authorization).toBe(`Bearer ${TOKEN}`);
     expect(s.calls[0].url).not.toContain(TOKEN);
     expect(s.accounts[0]).toMatchObject({ webhookStatus: "SUBSCRIBED", webhookError: null });

@@ -3,6 +3,7 @@ import { Queue } from "bullmq";
 import { PrismaService } from "../prisma/prisma.module";
 import { QUEUES, COMMENT_JOB_FORMATS, jobRetention, type CommentEventJob, type CommentEventJobMinimal, type CommentJobFormat } from "@dabi/contracts";
 import { loadEnv } from "@dabi/config";
+import { ingestInstagramMessage } from "../inbox/inbox-ingest";
 
 /** BullMQ não aceita ":" em jobId customizado; a chave do banco continua "comment:<id>". */
 export const commentJobId = (commentId: string) => `comment-${commentId}`;
@@ -72,6 +73,11 @@ export class WebhooksService {
     const format = this.format();
 
     for (const entry of body?.entry ?? []) {
+      // Mensagens diretas (campo "messages"): gravadas direto, sem fila. Falha aqui não pode derrubar o tratamento dos comentários.
+      for (const ev of entry.messaging ?? []) {
+        try { const r = await ingestInstagramMessage(this.prisma, String(entry.id), ev, this.opts.now); this.logger.debug(`mensagem: ${r}`); }
+        catch (e: any) { this.logger.error(`falha ao gravar mensagem (${e?.code ?? e?.name ?? "erro"})`); }
+      }
       for (const change of entry.changes ?? []) {
         // Unified Login envia o id em value.comment_id; o formato anterior (Instagram Login), em value.id.
         const commentId = change.value?.comment_id ?? change.value?.id;

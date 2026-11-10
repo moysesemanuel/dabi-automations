@@ -400,3 +400,13 @@ export const contactsQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type ContactsQuery = z.infer<typeof contactsQuerySchema>;
+
+/** Caixa de entrada. Mensagens são dado pessoal: somem das consultas após este prazo (exclusão física por job: decisão pendente). */
+export const MESSAGE_RETENTION_DAYS = 90;
+export const inboxQuerySchema = z.object({
+  q: z.string().trim().max(64).optional().transform((v) => (v ? v.replace(/^@/, "") : undefined)),
+  accountId: z.string().trim().min(1).max(64).optional(),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(30),
+});
+export type InboxQuery = z.infer<typeof inboxQuerySchema>;

@@ -2,8 +2,8 @@ import { decryptToken } from "@dabi/config";
 import { classifyMetaError, flagsCredentialForReconnect } from "@dabi/contracts";
 import { markNeedsReconnect } from "./credential-status";
 
-/** Único campo assinado: comentários. (A Meta aplica ao conta os campos marcados no painel do app.) */
-export const WEBHOOK_FIELDS = "comments";
+/** Campos assinados: comentários e mensagens diretas (caixa de entrada). A Meta só aplica o que também estiver marcado no painel do app. */
+export const WEBHOOK_FIELDS = "comments,messages";
 
 export class SubscriptionError extends Error {
   constructor(readonly code: "not_found" | "disabled" | "no_credential", message: string) { super(message); }

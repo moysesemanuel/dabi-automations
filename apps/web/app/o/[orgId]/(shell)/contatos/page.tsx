@@ -39,7 +39,7 @@ export default async function ContactsPage({ params, searchParams }: { params: P
     <>
       {open && <ContactDialog c={open} closeHref={link({ pagina: keep })} automationHref={open.lastAutomation ? `${base}/automacoes/${open.lastAutomation.id}` : null} />}
       <p className="muted">Pessoas que comentaram uma palavra-chave e dispararam uma das suas automações.</p>
-      <p className="alert warn" role="note">A inscrição ainda não é registrada: o DaBiChat processa só comentários, e um comentário ou uma mensagem enviada não tornam a pessoa inscrita. Por isso todos aparecem como “Não inscrito”.</p>
+      <p className="alert warn" role="note">Só uma mensagem direta recebida inscreve a pessoa. Quem apenas comentou, ou recebeu uma mensagem sua sem responder, aparece como “Não inscrito”.</p>
 
       <form className="toolbar filters" method="get" role="search" aria-label="Pesquisar e filtrar contatos">
         <label className="grow"><span className="sr-only">Pesquisar por @usuário</span><input type="search" name="q" placeholder="Pesquisar por @usuário" defaultValue={sp.q ?? ""} maxLength={64} /></label>

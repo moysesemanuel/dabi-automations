@@ -47,14 +47,14 @@ export function ContactDialog({ c, closeHref, automationHref }: { c: ContactDeta
           </dl>
           <h4>Última interação</h4>
           <dl className="kv">
-            <dt>Evento</dt><dd>Comentário com palavra-chave</dd>
+            <dt>Evento</dt><dd>{c.lastInteraction === "MESSAGE" ? "Mensagem direta" : "Comentário com palavra-chave"}</dd>
             <dt>Quando</dt><dd><RelativeTime iso={c.lastInteractionAt} /></dd>
             <dt>Automação</dt><dd>{c.lastAutomation ? (automationHref ? <Link href={automationHref}><code>{c.lastAutomation.keyword}</code></Link> : <code>{c.lastAutomation.keyword}</code>) : <span className="muted">Sem automação vinculada</span>}</dd>
           </dl>
           <h4>Inscrição</h4>
           <dl className="kv">
             <dt>Canal de inscrição</dt><dd>Instagram</dd>
-            <dt>Origem da inscrição</dt><dd>{c.subscription === "SUBSCRIBED" ? (c.subscriptionSource ?? "Desconhecida") : <span className="muted">Nenhuma: um comentário ou uma mensagem enviada não inscrevem a pessoa</span>}</dd>
+            <dt>Origem da inscrição</dt><dd>{c.subscription === "SUBSCRIBED" ? (c.subscriptionSource === "INSTAGRAM_DM" ? "Mensagem direta no Instagram" : (c.subscriptionSource ?? "Desconhecida")) : <span className="muted">Nenhuma: um comentário ou uma mensagem enviada não inscrevem a pessoa</span>}</dd>
           </dl>
         </section>
       </div>
