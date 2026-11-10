@@ -410,3 +410,8 @@ export const inboxQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(30),
 });
 export type InboxQuery = z.infer<typeof inboxQuerySchema>;
+
+/** Resposta manual na caixa de entrada: o Instagram limita o texto a 1000 bytes e só aceita resposta até 24 h depois da última mensagem do contato. */
+export const INBOX_REPLY_WINDOW_HOURS = 24;
+export const inboxReplySchema = z.object({ text: z.string().trim().min(1).refine((t) => new TextEncoder().encode(t).length <= 1000, "O texto passa de 1000 bytes.") });
+export type InboxReplyDto = z.infer<typeof inboxReplySchema>;

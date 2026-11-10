@@ -66,5 +66,5 @@ export interface ContactsPage { page: number; pageSize: number; total: number; t
 export interface InboxConversation { contactId: string; unread: boolean; username: string | null; account: { id: string; username: string }; last: { direction: "IN" | "OUT"; text: string | null; attachmentKind: string | null; sentAt: string } | null }
 export interface InboxPage { page: number; pageSize: number; total: number; totalPages: number; items: InboxConversation[] }
 export interface InboxMessage { id: string; direction: "IN" | "OUT"; text: string | null; attachmentKind: string | null; sentAt: string }
-export interface InboxThread { contact: { id: string; username: string | null; account: { id: string; username: string }; subscription: ContactSubscription }; messages: InboxMessage[] }
+export interface InboxThread { reply: { sendEnabled: boolean; windowOpen: boolean; windowEndsAt: string | null }; contact: { id: string; username: string | null; account: { id: string; username: string }; subscription: ContactSubscription }; messages: InboxMessage[] }
 export interface InboxUnread { unread: number; byAccount: Record<string, number> }

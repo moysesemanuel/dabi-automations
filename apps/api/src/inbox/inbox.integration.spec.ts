@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PrismaClient } from "@dabi/database";
 import { inboxQuerySchema, MESSAGE_RETENTION_DAYS } from "@dabi/contracts";
 import { NotFoundException } from "@nestjs/common";
+import { encryptToken } from "@dabi/config";
 import { ingestInstagramMessage } from "./inbox-ingest";
 import { InboxService } from "./inbox.service";
 
@@ -17,7 +18,13 @@ const q = (o: Record<string, string> = {}) => inboxQuerySchema.parse(o);
 
 describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
   const prisma = new PrismaClient({ datasourceUrl: PG });
-  const svc = new InboxService(prisma as any, () => NOW);
+  const KEY = Buffer.alloc(32, 7).toString("base64");
+  const audit = { log: async () => {} } as any;
+  const calls: { url: string; init: any }[] = [];
+  let metaReply: () => Response = () => new Response(JSON.stringify({ message_id: "mid-out-1", recipient_id: "x" }), { status: 200 });
+  const fetchImpl = (async (url: string, init: any) => { calls.push({ url, init }); return metaReply(); }) as any;
+  const env = (sendEnabled: boolean) => ({ sendEnabled, tokenEncryptionKey: KEY, graphVersion: "v23.0" });
+  const svc = new InboxService(prisma as any, audit, () => NOW, { fetchImpl, env: env(true) });
   const ing = (entry: string, ev: any) => ingestInstagramMessage(prisma, entry, ev, () => NOW);
   let orgA = "", orgB = "", accA = "", accB = "", accOff = "";
   const IGA = `${run}ga`, IGB = `${run}gb`, IGOFF = `${run}goff`;
@@ -25,7 +32,7 @@ describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
 
   beforeAll(async () => {
     orgA = (await prisma.organization.create({ data: { name: `${run}A` } })).id; orgB = (await prisma.organization.create({ data: { name: `${run}B` } })).id;
-    const cred = { encryptedToken: "x", tokenIv: "x", tokenTag: "x", scopes: [] as string[] };
+    const enc = encryptToken("TOKEN-SECRETO", KEY); const cred = { encryptedToken: enc.encrypted, tokenIv: enc.iv, tokenTag: enc.tag, scopes: [] as string[] };
     accA = (await prisma.socialAccount.create({ data: { organizationId: orgA, providerAccountId: IGA, username: "conta_a", credential: { create: cred } } })).id;
     accB = (await prisma.socialAccount.create({ data: { organizationId: orgB, providerAccountId: IGB, username: "conta_b", credential: { create: cred } } })).id;
     accOff = (await prisma.socialAccount.create({ data: { organizationId: orgA, providerAccountId: IGOFF, username: "conta_off", disconnectedAt: NOW, credential: { create: cred } } })).id;
@@ -92,7 +99,7 @@ describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
   });
 
   it("mensagens vencidas somem da lista e da conversa", async () => {
-    const later = new InboxService(prisma as any, () => new Date(NOW.getTime() + (MESSAGE_RETENTION_DAYS + 1) * 86_400_000));
+    const later = new InboxService(prisma as any, audit, () => new Date(NOW.getTime() + (MESSAGE_RETENTION_DAYS + 1) * 86_400_000), { env: env(true) });
     expect((await later.list(orgA, q())).total).toBe(0);
     const c1 = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
     expect((await later.messages(orgA, c1.id)).messages).toHaveLength(0);
@@ -127,5 +134,48 @@ describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
     const cb = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accB } });
     await expect(svc.markRead(orgA, cb.id)).rejects.toBeInstanceOf(NotFoundException);
     expect((await svc.unreadCount(orgB)).unread).toBe(1);
+  });
+
+  it("resposta: envia por POST /{conta}/messages com recipient.id, grava a mensagem OUT e não vaza o token", async () => {
+    calls.length = 0;
+    const c = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
+    await ing(IGA, inMsg("u1", IGA, "m20", 60, { text: "recente" })); // dentro da janela
+    const r: any = await svc.reply(orgA, "user1", c.id, "Olá!");
+    expect(r.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(`https://graph.facebook.com/v23.0/${IGA}/messages`);
+    expect(JSON.parse(calls[0].init.body)).toEqual({ recipient: { id: "u1" }, message: { text: "Olá!" } });
+    expect(calls[0].init.headers.authorization).toBe("Bearer TOKEN-SECRETO");
+    expect(calls[0].url).not.toContain("TOKEN");
+    const m = await prisma.message.findFirstOrThrow({ where: { socialAccountId: accA, providerMessageId: "mid-out-1" } });
+    expect(m).toMatchObject({ direction: "OUT", text: "Olá!" });
+    // o eco do mesmo mid, que chega depois pelo webhook, não duplica
+    expect(await ing(IGA, { sender: { id: IGA }, recipient: { id: "u1" }, timestamp: NOW.getTime(), message: { mid: "mid-out-1", text: "Olá!", is_echo: true } })).toBe("duplicate");
+  });
+
+  it("resposta recusada SEM chamar a Meta: envio desligado, janela vencida, conta de outra organização", async () => {
+    calls.length = 0;
+    const c = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
+    const off = new InboxService(prisma as any, audit, () => NOW, { fetchImpl, env: env(false) });
+    await expect(off.reply(orgA, "u", c.id, "x")).rejects.toThrow(/desativado/);
+    const later = new InboxService(prisma as any, audit, () => new Date(NOW.getTime() + 25 * 3_600_000), { fetchImpl, env: env(true) });
+    await expect(later.reply(orgA, "u", c.id, "x")).rejects.toThrow(/24 horas/);
+    const cb = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accB } });
+    await expect(svc.reply(orgA, "u", cb.id, "x")).rejects.toBeInstanceOf(NotFoundException);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("resposta: token recusado marca a conta para reconectar; 5xx é incerto e não grava; sem message_id não grava", async () => {
+    const c = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
+    const n0 = await prisma.message.count({ where: { contactId: c.id } });
+    metaReply = () => new Response(JSON.stringify({ error: { code: 1 } }), { status: 500 });
+    await expect(svc.reply(orgA, "u", c.id, "a")).rejects.toThrow(/não confirmou/);
+    metaReply = () => new Response(JSON.stringify({}), { status: 200 });
+    await expect(svc.reply(orgA, "u", c.id, "b")).rejects.toThrow(/sem confirmar/);
+    expect(await prisma.message.count({ where: { contactId: c.id } })).toBe(n0);
+    metaReply = () => new Response(JSON.stringify({ error: { code: 190 } }), { status: 400 });
+    await expect(svc.reply(orgA, "u", c.id, "c")).rejects.toThrow(/Reconecte/);
+    expect((await prisma.socialCredential.findFirstOrThrow({ where: { socialAccountId: accA } })).status).toBe("NEEDS_RECONNECT");
+    await expect(svc.reply(orgA, "u", c.id, "d")).rejects.toThrow(/Reconecte/); // agora recusa antes de chamar a Meta
   });
 });

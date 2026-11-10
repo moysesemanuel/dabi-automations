@@ -558,7 +558,7 @@ tr.is-hidden td { opacity: .55; }
 .msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; } .msg-att { color: var(--muted); font-size: .875rem; } .msg-time { font-size: .7rem; color: var(--muted); }
 .inbox-reply { display: grid; gap: .5rem; padding: .75rem 1rem; border-block-start: 1px solid var(--border); }
 .inbox-reply textarea { inline-size: 100%; resize: none; padding: .6rem .75rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
-.inbox-reply .btn { justify-self: end; }
+
 
 /* Não lidas */
 .nav a { position: relative; }
@@ -570,3 +570,5 @@ tr.is-hidden td { opacity: .55; }
 .inbox-accounts a:hover { background: var(--surface-2); } .inbox-accounts a[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .inbox-accounts .unread-dot { margin: 0; }
 .unread-count { min-inline-size: 1.1rem; block-size: 1.1rem; padding-inline: .3rem; border-radius: 999px; background: #e5383b; color: #fff; font-size: .65rem; font-weight: 700; display: inline-grid; place-items: center; }
+.inbox-reply-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; } .inbox-reply-bar .cell-sub { margin: 0; }
+.inbox-reply textarea:disabled { cursor: not-allowed; }

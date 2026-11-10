@@ -6,9 +6,12 @@ import { contactLabel, initials, SubscriptionBadge } from "@/components/contact-
 import { InstagramGlyph } from "@/components/instagram-glyph";
 import { RelativeTime } from "@/components/relative-time";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { ReplyBox } from "@/components/reply-box";
 import { MarkRead } from "@/components/mark-read";
 import { ScrollEnd } from "@/components/scroll-end";
 import { formatDateTime } from "@/lib/format";
+import { canWrite } from "@/lib/types";
+import { roleIn } from "@/lib/org";
 
 export const metadata: Metadata = { title: "Caixa de entrada" };
 type SP = { q?: string; conta?: string; conversa?: string; pagina?: string };
@@ -24,6 +27,7 @@ export default async function InboxPageView({ params, searchParams }: { params: 
   const qs = new URLSearchParams({ page: String(page), pageSize: "30" });
   if (sp.q?.trim()) qs.set("q", sp.q.trim());
   if (sp.conta) qs.set("accountId", sp.conta);
+  const role = await roleIn(orgId);
   const [accounts, listRes, unreadRes] = await Promise.all([apiGet<Account[]>(`/orgs/${orgId}/accounts`), api<InboxPage>(`/orgs/${orgId}/inbox/conversations?${qs}`), api<InboxUnread>(`/orgs/${orgId}/inbox/unread`)]);
   const byAccount = unreadRes.ok ? unreadRes.data.byAccount : {};
   if (!listRes.ok) throw new Error(listRes.message);
@@ -108,11 +112,7 @@ export default async function InboxPageView({ params, searchParams }: { params: 
                 </div>
               ))}
             </ScrollEnd>
-            <div className="inbox-reply">
-              <label className="sr-only" htmlFor="ib-reply">Responder</label>
-              <textarea id="ib-reply" rows={2} disabled placeholder="Responder pelo DaBiChat estará disponível em breve" />
-              <button type="button" className="btn primary" disabled>Enviar para o Instagram</button>
-            </div>
+            <ReplyBox orgId={orgId} contactId={thread.contact.id} canWrite={canWrite(role)} reply={thread.reply} />
           </>
         )}
       </section>

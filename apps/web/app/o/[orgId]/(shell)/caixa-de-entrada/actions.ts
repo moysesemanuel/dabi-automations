@@ -12,3 +12,11 @@ export async function markConversationRead(orgId: string, contactId: string): Pr
   const r = await api(`/orgs/${encodeURIComponent(orgId)}/inbox/conversations/${encodeURIComponent(contactId)}/read`, { method: "POST" });
   return r.ok;
 }
+
+export interface ReplyState { ok?: boolean; error?: string }
+
+/** Envia a resposta. Toda regra (24 h, interruptor de envio, papel, conta) é validada pela API; aqui só se repassa e se mostra o motivo. */
+export async function sendReply(orgId: string, contactId: string, text: string): Promise<ReplyState> {
+  const r = await api(`/orgs/${encodeURIComponent(orgId)}/inbox/conversations/${encodeURIComponent(contactId)}/reply`, { method: "POST", body: { text } });
+  return r.ok ? { ok: true } : { error: r.message };
+}
