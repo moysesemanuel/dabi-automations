@@ -103,4 +103,27 @@ describe.skipIf(!PG)("Caixa de entrada (PostgreSQL real)", () => {
     expect((await svc.list(orgA, q({ q: "@maria" }))).total).toBe(1);
     expect((await svc.list(orgA, q({ accountId: accB }))).total).toBe(0);
   });
+
+  it("não lidas: conta conversas com mensagem recebida após a leitura; marcar como lida zera; nova mensagem volta a contar", async () => {
+    const before = (await svc.unreadCount(orgA)).unread;
+    expect(before).toBeGreaterThan(0);
+    const l = await svc.list(orgA, q());
+    expect(l.items.filter((i: any) => i.unread).length).toBe(before);
+    const c1 = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u1" } });
+    await svc.markRead(orgA, c1.id);
+    expect((await svc.unreadCount(orgA)).unread).toBe(before - 1);
+    expect(await ing(IGA, inMsg("u1", IGA, "m10", -5, { text: "nova" }))).toBe("stored"); // timestamp no futuro: ainda assim conta
+    expect((await svc.unreadCount(orgA)).unread).toBe(before);
+    // eco (resposta da conta) não gera não lida
+    const c2 = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accA, igUserId: "u2" } });
+    await svc.markRead(orgA, c2.id);
+    await ing(IGA, { sender: { id: IGA }, recipient: { id: "u2" }, timestamp: t(-1), message: { mid: "m11", text: "eco", is_echo: true } });
+    expect((await svc.unreadCount(orgA)).unread).toBe(before);
+  });
+
+  it("não lidas respeita a organização: ler/contar de outra organização é negado ou zerado", async () => {
+    const cb = await prisma.contact.findFirstOrThrow({ where: { socialAccountId: accB } });
+    await expect(svc.markRead(orgA, cb.id)).rejects.toBeInstanceOf(NotFoundException);
+    expect((await svc.unreadCount(orgB)).unread).toBe(1);
+  });
 });

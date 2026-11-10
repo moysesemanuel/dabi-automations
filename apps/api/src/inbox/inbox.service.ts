@@ -17,6 +17,26 @@ export class InboxService {
     }
   }
 
+  /** Quantas conversas têm mensagem RECEBIDA (e ainda válida) depois da última leitura. */
+  unreadCount(organizationId: string) {
+    return this.guard(async () => {
+      const r: any[] = await this.prisma.$queryRaw`SELECT count(DISTINCT c.id)::int AS n FROM "Contact" c JOIN "Message" m ON m."contactId" = c.id WHERE c."organizationId" = ${organizationId} AND m.direction = 'IN' AND m."expiresAt" > ${this.now()} AND (c."inboxReadAt" IS NULL OR m."sentAt" > c."inboxReadAt")`;
+      return { unread: Number(r[0]?.n ?? 0) };
+    });
+  }
+
+  /** Marca a conversa como lida agora (ou até a última mensagem, se ela for mais nova que o relógio). Só dentro da organização. */
+  markRead(organizationId: string, contactId: string) {
+    return this.guard(async () => {
+      const c = await this.prisma.contact.findFirst({ where: { id: contactId, organizationId }, select: { id: true, lastMessageAt: true } });
+      if (!c) throw new NotFoundException("Conversa não encontrada.");
+      const now = this.now();
+      const at = c.lastMessageAt && c.lastMessageAt > now ? c.lastMessageAt : now;
+      await this.prisma.contact.updateMany({ where: { id: contactId, organizationId }, data: { inboxReadAt: at } });
+      return { ok: true };
+    });
+  }
+
   list(organizationId: string, q: InboxQuery) { return this.guard(() => this.listNow(organizationId, q)); }
   messages(organizationId: string, contactId: string) { return this.guard(() => this.messagesNow(organizationId, contactId)); }
 
@@ -32,9 +52,12 @@ export class InboxService {
         include: { socialAccount: { select: { id: true, username: true } }, messages: { where: live, orderBy: { sentAt: "desc" }, take: 1, select: { direction: true, text: true, attachmentKind: true, sentAt: true } } },
       }),
     ]);
+    const ids = rows.map((r: any) => r.id);
+    const un: any[] = ids.length ? await this.prisma.$queryRaw`SELECT DISTINCT c.id FROM "Contact" c JOIN "Message" m ON m."contactId" = c.id WHERE c."organizationId" = ${organizationId} AND c.id = ANY(${ids}) AND m.direction = 'IN' AND m."expiresAt" > ${this.now()} AND (c."inboxReadAt" IS NULL OR m."sentAt" > c."inboxReadAt")` : [];
+    const unread = new Set(un.map((u) => u.id));
     return {
       page: q.page, pageSize: q.pageSize, total, totalPages: Math.max(1, Math.ceil(total / q.pageSize)),
-      items: rows.map((c: any) => ({ contactId: c.id, username: c.username ?? null, account: { id: c.socialAccount.id, username: c.socialAccount.username }, last: c.messages[0] ? { direction: c.messages[0].direction, text: c.messages[0].text, attachmentKind: c.messages[0].attachmentKind, sentAt: c.messages[0].sentAt } : null })),
+      items: rows.map((c: any) => ({ contactId: c.id, unread: unread.has(c.id), username: c.username ?? null, account: { id: c.socialAccount.id, username: c.socialAccount.username }, last: c.messages[0] ? { direction: c.messages[0].direction, text: c.messages[0].text, attachmentKind: c.messages[0].attachmentKind, sentAt: c.messages[0].sentAt } : null })),
     };
   }
 

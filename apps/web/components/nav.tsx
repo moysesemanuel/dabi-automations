@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { InboxBadge } from "@/components/inbox-badge";
 
 const icons: Record<string, string> = {
   home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -35,6 +36,7 @@ export function Nav({ orgId, canManageTeam, showTeam = false }: { orgId: string;
           <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[i.icon]} /></svg>
             {i.label}
+            {i.icon === "chat" && <InboxBadge orgId={orgId} />}
           </Link>
         );
       })}

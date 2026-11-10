@@ -559,3 +559,9 @@ tr.is-hidden td { opacity: .55; }
 .inbox-reply { display: grid; gap: .5rem; padding: .75rem 1rem; border-block-start: 1px solid var(--border); }
 .inbox-reply textarea { inline-size: 100%; resize: none; padding: .6rem .75rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
 .inbox-reply .btn { justify-self: end; }
+
+/* Não lidas */
+.nav a { position: relative; }
+.nav-badge { margin-inline-start: auto; min-inline-size: 1.25rem; block-size: 1.25rem; padding-inline: .35rem; border-radius: 999px; background: #e5383b; color: #fff; font-size: .7rem; font-weight: 700; display: inline-grid; place-items: center; line-height: 1; }
+.unread-dot { inline-size: .6rem; block-size: .6rem; border-radius: 50%; background: #e5383b; flex: none; margin-inline-start: auto; margin-inline-end: .4rem; }
+.inbox-item.unread strong { font-weight: 800; } .inbox-item.unread .clamp1 { color: var(--text); font-weight: 600; }

@@ -6,6 +6,7 @@ import { contactLabel, initials, SubscriptionBadge } from "@/components/contact-
 import { InstagramGlyph } from "@/components/instagram-glyph";
 import { RelativeTime } from "@/components/relative-time";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { MarkRead } from "@/components/mark-read";
 import { ScrollEnd } from "@/components/scroll-end";
 import { formatDateTime } from "@/lib/format";
 
@@ -58,10 +59,10 @@ export default async function InboxPageView({ params, searchParams }: { params: 
               const cur = c.contactId === sp.conversa;
               return (
                 <li key={c.contactId}>
-                  <Link href={href({ conversa: c.contactId })} aria-current={cur ? "true" : undefined} className="inbox-item">
+                  <Link href={href({ conversa: c.contactId })} aria-current={cur ? "true" : undefined} className={`inbox-item ${c.unread ? "unread" : ""}`}>
                     <span className="avatar sm" aria-hidden="true">{initials(c.username)}</span>
                     <span className="inbox-item-main">
-                      <span className="inbox-item-top"><strong>{contactLabel(c.username)}</strong>{c.last && <span className="cell-sub"><RelativeTime iso={c.last.sentAt} /></span>}</span>
+                      <span className="inbox-item-top"><strong>{contactLabel(c.username)}</strong>{c.unread && <span className="unread-dot" role="img" aria-label="Não lida" />}{c.last && <span className="cell-sub"><RelativeTime iso={c.last.sentAt} /></span>}</span>
                       <span className="cell-sub clamp1">{c.last ? `${c.last.direction === "OUT" ? "Você: " : ""}${c.last.text ?? (c.last.attachmentKind ? attach(c.last.attachmentKind) : "")}` : ""}</span>
                     </span>
                   </Link>
@@ -89,6 +90,7 @@ export default async function InboxPageView({ params, searchParams }: { params: 
               <div><strong>{contactLabel(thread.contact.username)}</strong><span className="cell-sub"> · conta @{thread.contact.account.username}</span></div>
               <SubscriptionBadge s={thread.contact.subscription} />
             </header>
+            <MarkRead orgId={orgId} contactId={thread.contact.id} unread={list.items.find((x) => x.contactId === thread.contact.id)?.unread ?? false} count={thread.messages.length} />
             <div className="inbox-channel"><InstagramGlyph size={18} /> Instagram</div>
             <ScrollEnd className="inbox-msgs" conversation={thread.contact.id} count={thread.messages.length}>
               {thread.messages.map((m) => (

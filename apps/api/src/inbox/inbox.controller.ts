@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { inboxQuerySchema } from "@dabi/contracts";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { OrgGuard } from "../orgs/org.guard";
@@ -9,6 +9,13 @@ import { InboxService } from "./inbox.service";
 @UseGuards(JwtAuthGuard, OrgGuard)
 export class InboxController {
   constructor(private svc: InboxService) {}
+
+  @Get("unread")
+  unread(@Param("orgId") orgId: string) { return this.svc.unreadCount(orgId); }
+
+  @Post("conversations/:contactId/read")
+  @HttpCode(200)
+  read(@Param("orgId") orgId: string, @Param("contactId") contactId: string) { return this.svc.markRead(orgId, contactId); }
 
   @Get("conversations")
   list(@Param("orgId") orgId: string, @Query() query: Record<string, string>) {
