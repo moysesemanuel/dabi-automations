@@ -424,3 +424,19 @@ tr.is-hidden td { opacity: .55; }
 .pf-actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin-block-start: .5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--border); inline-size: 100%; }
 .inline-btn { display: inline-flex; align-items: center; gap: .4rem; } .inline-btn svg { inline-size: 1.1rem; block-size: 1.1rem; }
 @media (max-width: 820px) { .picker-main { padding-block-start: 1rem; } .ptabs { gap: 1rem; overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; } }
+
+/* ---------- Seções gerais (Modelos, API, Relatórios) ---------- */
+.empty-big { display: grid; justify-items: center; gap: .75rem; text-align: center; padding: 3rem 1.5rem; }
+.empty-big svg { inline-size: 5rem; block-size: 5rem; color: var(--accent); }
+.empty-big p { max-inline-size: 34rem; }
+.api-card { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1.5rem; padding: 2rem; }
+.api-side { color: var(--ok); font-size: .9375rem; }
+.api-main { display: grid; gap: 1.25rem; }
+.api-row { display: flex; flex-wrap: wrap; gap: .75rem; } .api-row input { flex: 1 1 18rem; }
+.report { display: grid; gap: 1rem; justify-items: center; text-align: center; }
+.report > p { max-inline-size: 40rem; }
+.report-card { display: grid; gap: .5rem; justify-items: center; inline-size: min(32rem, 100%); padding: 2rem; box-shadow: 0 10px 30px rgb(0 0 0 / .08); }
+.report-ico { font-size: 2.5rem; line-height: 1; }
+.report-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; inline-size: 100%; text-align: start; }
+.report-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; }
+@media (max-width: 820px) { .api-card { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; } }
