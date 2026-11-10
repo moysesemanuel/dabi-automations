@@ -509,3 +509,12 @@ tr.is-hidden td { opacity: .55; }
 .ad-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .ad-step { display: grid; gap: .35rem; align-content: start; } .ad-step p { margin: 0; }
 .ad-empty { text-align: center; display: grid; gap: .25rem; } .ad-empty p { margin: 0; }
+
+/* Submenu de Automações */
+.asub-layout { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 900px) { .asub-layout { grid-template-columns: 13rem minmax(0, 1fr); } }
+.asub { display: flex; gap: .25rem; flex-wrap: wrap; } @media (min-width: 900px) { .asub { flex-direction: column; } }
+.asub a { padding: .5rem .75rem; border-radius: 8px; text-decoration: none; color: var(--text); font-size: .9rem; }
+.asub a:hover { background: var(--surface-2); }
+.asub a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.asub-content { display: grid; gap: 1.5rem; min-inline-size: 0; }

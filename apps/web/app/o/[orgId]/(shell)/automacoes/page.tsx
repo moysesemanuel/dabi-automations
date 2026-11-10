@@ -5,6 +5,7 @@ import type { Account, Automation, MediaItem, Overview } from "@/lib/types";
 import { canWrite } from "@/lib/types";
 import { roleIn } from "@/lib/org";
 import { AutomationList } from "@/components/automation-list";
+import { AutomationsSubnav } from "@/components/automations-subnav";
 import { SendingNotice } from "@/components/sending-notice";
 import { setAutomationStatus, updateAutomation } from "./actions";
 
@@ -24,7 +25,9 @@ export default async function AutomationsPage({ params, searchParams }: { params
   const canCreate = writable && accounts.length > 0 && media.length > 0;
 
   return (
-    <>
+    <div className="asub-layout">
+      <AutomationsSubnav orgId={orgId} current="minhas" />
+      <div className="asub-content">
       <div className="page-head">
         <div><h1>Minhas automações</h1><p>O que acontece quando alguém comenta uma palavra-chave.</p></div>
         {canCreate && <Link className="btn primary" href={`/o/${orgId}/automacoes/nova${publicacao ? `?publicacao=${encodeURIComponent(publicacao)}` : ""}`}>Nova automação</Link>}
@@ -43,6 +46,7 @@ export default async function AutomationsPage({ params, searchParams }: { params
       ) : (
         <AutomationList base={`/o/${orgId}/automacoes`} writable={writable} rows={automations.map((a) => ({ a, update: updateAutomation.bind(null, orgId, a.id), toggle: setAutomationStatus.bind(null, orgId, a.id, a.status === "ACTIVE" ? "PAUSED" : "ACTIVE") }))} />
       )}
-    </>
+      </div>
+    </div>
   );
 }
