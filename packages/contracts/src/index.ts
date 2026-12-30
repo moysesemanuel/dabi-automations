@@ -32,8 +32,20 @@ export function validateReplyShape(a: ReplyShape): string | null {
   return null;
 }
 
+/** Modelo comercial da DaBi. A ativação exige uma segunda ação no painel. */
+export const barberCampaign = {
+  keyword: "BARBA197",
+  replyMessage: "Oi! Aqui está o modelo de site para sua barbearia. Confira os serviços, as fotos e o botão de WhatsApp. O preço e a disponibilidade estão na página.",
+  linkUrl: "https://www.dabitech.com.br/sites/barbearias?utm_source=instagram&utm_medium=organic_social&utm_campaign=sites_barbearias&utm_content=comentario_barba197",
+  replyFormat: "TEXT",
+  dmEnabled: true,
+  publicReplyEnabled: false,
+  startPaused: true,
+} as const;
+
 export const createAutomationSchema = z
   .object({
+    startPaused: z.boolean().optional(),
     socialAccountId: z.string().min(1),
     mediaId: z.string().min(1),
     keyword: z.string().trim().min(1).max(50),

@@ -3,6 +3,8 @@ name: dabi-automations
 services:
   postgres:
     image: postgres:16-alpine
+    # Datas sem fuso são interpretadas em UTC pelo Prisma.
+    command: ["postgres", "-c", "timezone=UTC"]
     environment:
       POSTGRES_USER: dabi
       POSTGRES_PASSWORD: dabi

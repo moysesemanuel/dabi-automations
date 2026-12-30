@@ -32,6 +32,7 @@ export class AutomationsService {
     const a = await this.prisma.automation.create({
       data: {
         organizationId, socialAccountId: media.socialAccountId, mediaId: media.id,
+        status: dto.startPaused ? "PAUSED" : "ACTIVE",
         keyword: dto.keyword, replyMessage: dto.replyMessage, linkUrl: dto.linkUrl ?? null,
         replyFormat: dto.replyFormat, buttonTitle: dto.buttonTitle ?? null,
         dmEnabled: dto.dmEnabled, publicReplyEnabled: dto.publicReplyEnabled, publicReplyMessage: dto.publicReplyMessage ?? null,

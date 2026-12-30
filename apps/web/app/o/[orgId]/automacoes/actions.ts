@@ -30,6 +30,7 @@ export async function createAutomation(orgId: string, _prev: FormState | undefin
     method: "POST",
     // Na criação, campos nulos são omitidos (o contrato usa "opcional", não "nulo").
     body: {
+      startPaused: flag(f, "startPaused"),
       socialAccountId: text(f, "socialAccountId"), mediaId: text(f, "mediaId"),
       keyword: b.keyword, replyMessage: b.replyMessage ?? "-", replyFormat: b.replyFormat,
       dmEnabled: b.dmEnabled, publicReplyEnabled: b.publicReplyEnabled,
