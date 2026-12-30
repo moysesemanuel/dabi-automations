@@ -10,3 +10,4 @@ allowBuilds:
   '@swc/core': true
 overrides:
   "@prisma/config>deepmerge-ts": "^8.0.2"
+  "@prisma/config>effect": "3.22.1"
