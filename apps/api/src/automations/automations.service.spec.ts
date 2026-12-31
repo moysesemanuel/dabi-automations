@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
-import { createAutomationSchema } from "@dabi/contracts";
+import { barberCampaign, createAutomationSchema } from "@dabi/contracts";
 import { AutomationsService } from "./automations.service";
 
 function setup() {
@@ -24,6 +24,13 @@ function setup() {
 const dto = { socialAccountId: "acc1", mediaId: "med1", keyword: "LINK", replyMessage: "oi", replyFormat: "TEXT" as const, dmEnabled: true, publicReplyEnabled: false };
 
 describe("AutomationsService", () => {
+  it("cria Barbearias pausada e restrita à publicação selecionada", async () => {
+    const { svc } = setup();
+    const input = createAutomationSchema.parse({ ...barberCampaign, socialAccountId: "acc1", mediaId: "med1" });
+    const a = await svc.create("orgA", "u1", input);
+    expect(a).toMatchObject({ status: "PAUSED", keyword: "BARBA197", mediaId: "med1", publicReplyEnabled: false });
+    expect(new URL(a.linkUrl!).pathname).toBe("/sites/barbearias");
+  });
   it("cria automação ligada à organização e audita", async () => {
     const { svc, audits } = setup();
     const a = await svc.create("orgA", "u1", dto);

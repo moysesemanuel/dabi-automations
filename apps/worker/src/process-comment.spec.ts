@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { encryptToken } from "@dabi/config";
-import { deriveEventView } from "@dabi/contracts";
+import { barberCampaign, deriveEventView } from "@dabi/contracts";
 import { processCommentEvent, resumePending, buildMessage, buildMessagePayload, type Deps } from "./process-comment";
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
@@ -193,6 +193,26 @@ describe("o registro de entrega precede qualquer chamada à Meta", () => {
     await processCommentEvent(t.deps, job());
     expect(t.deliveries).toHaveLength(1);
     expect(t.calls).toHaveLength(0);
+  });
+});
+
+describe("Barbearias sem envio real", () => {
+  it("ignora a campanha pausada e comentários sem a palavra-chave", async () => {
+    for (const [status, text] of [["PAUSED", "BARBA197"], ["ACTIVE", "Qual o valor?"]]) {
+      const t = setup({ status, auto: barberCampaign, sendEnabled: false });
+      await processCommentEvent(t.deps, job({ text }));
+      expect(t.deliveries).toHaveLength(0);
+      expect(t.calls).toHaveLength(0);
+    }
+  });
+  it("simula o gatilho e a repetição, sem enviar ou responder em público", async () => {
+    const t = setup({ auto: barberCampaign, sendEnabled: false });
+    for (const text of ["barba197!", "BARBA197"]) await processCommentEvent(t.deps, job({ text }));
+    expect(t.deliveries).toHaveLength(1);
+    expect(t.deliveries[0].status).toBe("HELD");
+    expect(t.calls).toHaveLength(0);
+    expect(t.publicReplies).toHaveLength(0);
+    expect(buildMessagePayload(barberCampaign).text).toContain("utm_campaign=sites_barbearias");
   });
 });
 

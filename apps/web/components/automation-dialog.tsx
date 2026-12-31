@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BUTTON_TITLE_MAX, PUBLIC_REPLY_MAX, TEMPLATE_TITLE_MAX, validateReplyShape } from "@dabi/contracts";
+import { barberCampaign, BUTTON_TITLE_MAX, PUBLIC_REPLY_MAX, TEMPLATE_TITLE_MAX, validateReplyShape } from "@dabi/contracts";
 import type { Account, Automation } from "@/lib/types";
 import type { FormState } from "@/app/o/[orgId]/automacoes/actions";
 
@@ -49,6 +49,7 @@ function AutomationForm({ mode, action, accounts = [], media = [], initial, defa
   const defMedia = media.find((m) => m.id === defaultMediaId);
   const [accountId, setAccountId] = useState(defMedia?.socialAccountId ?? initial?.socialAccountId ?? accounts[0]?.id ?? "");
   const [mediaId, setMediaId] = useState(defMedia?.id ?? "");
+  const [barber, setBarber] = useState(false);
   const [keyword, setKeyword] = useState(initial?.keyword ?? "");
   const [dm, setDm] = useState(initial?.dmEnabled ?? true);
   const [format, setFormat] = useState<"TEXT" | "BUTTON">(initial?.replyFormat ?? "TEXT");
@@ -81,6 +82,24 @@ function AutomationForm({ mode, action, accounts = [], media = [], initial, defa
                 {accounts.map((a) => <option key={a.id} value={a.id}>@{a.username}</option>)}
               </select>
             </div>
+          )}
+          {barber ? (
+            <>
+              <input type="hidden" name="startPaused" value="on" />
+              <p className="help">Barbearias · A automação será salva pausada. Confira a publicação e o link antes de ativar.</p>
+            </>
+          ) : (
+            <button type="button" className="btn" disabled={!!(keyword || message || link || pubMsg)}
+              onClick={() => {
+                setBarber(true);
+                setKeyword(barberCampaign.keyword);
+                setMessage(barberCampaign.replyMessage);
+                setLink(barberCampaign.linkUrl);
+                setFormat(barberCampaign.replyFormat);
+                setDm(barberCampaign.dmEnabled);
+                setPub(barberCampaign.publicReplyEnabled);
+                setBtn("");
+              }}>Usar modelo de Barbearias</button>
           )}
           {accounts.length <= 1 && <input type="hidden" name="socialAccountId" value={accountId} />}
           <div className="field"><label htmlFor={`${id}-media`}>Publicação</label>
@@ -133,7 +152,7 @@ function AutomationForm({ mode, action, accounts = [], media = [], initial, defa
       {hint && message.length + pubMsg.length + link.length > 0 && <p className="alert warn" role="status">{hint}</p>}
       <div className="actions">
         <button type="button" className="btn" onClick={onDone}>Cancelar</button>
-        <button className="btn primary" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
+        <button className="btn primary" disabled={pending}>{pending ? "Salvando…" : barber ? "Salvar pausada" : "Salvar"}</button>
       </div>
     </form>
   );

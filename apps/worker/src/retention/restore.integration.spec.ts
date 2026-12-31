@@ -200,8 +200,16 @@ describe.skipIf(Boolean(missing))("restauração de backup: reconciliação de t
 
   it("o registro durável contém só IDs de comentário, flags, TTL, data e ID da execução (sem texto, autor, token nem payload)", async () => {
     await scenario();
+    // Um hash hexadecimal pode conter "eaa". Valide o formato antes de verificar o conteúdo restante.
     const raw = readFileSync(ledgerPath, "utf8");
-    expect(raw).not.toMatch(/LINK|"from"|username|"text"|payload|token|EAA/i); // fromStatus/fromAttempts são estados de origem de transições, não dados de comentário
+    for (const row of raw.split("\n").filter(Boolean)) {
+      const { hash, prev, ...fields } = JSON.parse(row);
+      for (const digest of [hash, prev]) {
+        expect(typeof digest).toBe("string");
+        expect(digest).toMatch(/^[0-9a-f]{64}$/);
+      }
+      expect(JSON.stringify(fields)).not.toMatch(/LINK|"from"|username|"text"|payload|token|EAA/i);
+    }
     const lines = new FileLedger(ledgerPath).read();
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) expect(Object.keys(l).filter((k) => k !== "transitions").sort()).toEqual(["at", "hash", "items", "phase", "prev", "runId", "seq", "ttlSeconds"]);
