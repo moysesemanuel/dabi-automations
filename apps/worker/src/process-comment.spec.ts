@@ -718,3 +718,13 @@ describe("resposta pública", () => {
     expect(t.calls).toHaveLength(0);
   });
 });
+
+it("uma falha da fila CRM não dispara nem interrompe a DM retida", async () => {
+  const t = setup({ auto: barberCampaign, sendEnabled: false });
+  const calls: string[][] = [];
+  t.deps.enqueueInterest = async (...args: string[]) => { calls.push(args); throw new Error("offline"); };
+  await processCommentEvent(t.deps, job({ text: "BARBA197" }));
+  expect(calls).toEqual([["ev1", "a1", "org1", "ig1"]]);
+  expect(t.deliveries[0].status).toBe("HELD");
+  expect(t.calls).toHaveLength(0);
+});

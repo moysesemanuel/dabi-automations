@@ -7,6 +7,7 @@ import { claimReservation, cancelIfTombstoned, holdIfRestoreHold } from "./claim
 export const REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface Deps {
+  enqueueInterest?: (eventId: string, automationId: string, org: string, account: string) => Promise<void>;
   prisma: any;
   env: { sendEnabled: boolean; resumeEnabled?: boolean; publicReplyEnabled?: boolean; graphVersion: string; encryptionKey: string };
   fetchImpl?: typeof fetch;
@@ -132,6 +133,11 @@ export async function processCommentEvent(deps: Deps, raw: unknown) {
   const dmOn = match.dmEnabled !== false;
   const pubOn = match.publicReplyEnabled === true;
   if (!dmOn && !pubOn) return setEvent({ status: "IGNORED", error: "nenhuma ação habilitada na automação", ...owner });
+
+  if (data.fromId && deps.enqueueInterest) {
+    try { await deps.enqueueInterest(data.eventId, match.id, account.organizationId, account.providerAccountId); }
+    catch { deps.log?.("[crm] falha ao enfileirar interesse"); }
+  }
 
   const ctx: Ctx = { deps, data, account, match, setEvent };
 
