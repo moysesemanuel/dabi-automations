@@ -1,4 +1,4 @@
-import { startCrm } from "./hub-crm.js";
+import { crmConfig, deliverInterest, startCrm } from "./hub-crm.js";
 import { Worker } from "bullmq";
 import { createPrisma } from "@dabi/database";
 import { QUEUES } from "@dabi/contracts";
@@ -9,8 +9,18 @@ import { safeErrorText } from "./safe-error.js";
 import { workerQueueOptions } from "./queue-options.js";
 
 const env = loadEnv();
+const crm = crmConfig(process.env);
+const autoDemo = process.env.HUB_INSTAGRAM_AUTO_DEMO === "true";
+if (autoDemo && !crm) throw new Error("A demonstração automática requer integração com o Hub");
+const prisma = createPrisma();
 const deps: Deps = {
-  prisma: createPrisma(),
+  prisma,
+  authorizeDemo: autoDemo && crm ? async (data, org) => {
+    if (crm.org !== org || crm.account !== data.igAccountId || !data.fromId) return false;
+    return (await deliverInterest(prisma, crm, data.eventId, fetch, {
+      commentId: data.commentId, mediaId: data.mediaId, fromId: data.fromId,
+    })) === true;
+  } : undefined,
   reviewAutomationId: process.env.HUB_INSTAGRAM_AUTOMATION,
   env: { sendEnabled: env.INSTAGRAM_SEND_ENABLED === "true", resumeEnabled: env.INSTAGRAM_RESUME_PENDING_ENABLED === "true", publicReplyEnabled: env.INSTAGRAM_PUBLIC_REPLY_ENABLED === "true", graphVersion: env.META_GRAPH_VERSION, encryptionKey: env.TOKEN_ENCRYPTION_KEY },
   log: (m) => console.log(`[worker] ${m}`),

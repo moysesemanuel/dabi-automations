@@ -17,8 +17,16 @@ Manter HUB_INSTAGRAM_ENABLED ausente ou false nos dois serviços. Ativação, pu
 - A assinatura é válida por cinco minutos. Eventos com mais de 24 horas são ignorados. Até seis tentativas de entrega após enfileiramento. Na regra reservada, uma falha de inclusão é propagada ao job de origem. A integração não repete mensagens privadas. Monitorar logs [crm] durante a homologação.
 - Para interromper, desligar os dois interruptores e reiniciar os serviços. Conferir trabalhos pendentes antes de religar.
 
-## Revisão obrigatória da campanha
+## Revisão padrão da campanha
 
-HUB_INSTAGRAM_AUTOMATION reserva a regra BARBA197 para o CRM. Na publicação vinculada, ela tem precedência sobre outras palavras correspondentes. O worker encerra o processamento antes de reservar mensagens privadas ou respostas públicas. A falta de fila gera falha sem envio. PROCESSED indica encaminhamento à fila do CRM, sem confirmar recebimento pelo Hub. Conferir também falhas do BullMQ.
+HUB_INSTAGRAM_AUTOMATION reserva a regra BARBA197 para o CRM. Na publicação vinculada, ela tem precedência sobre outras palavras correspondentes. Por padrão o worker encerra o processamento antes de reservar mensagens privadas ou respostas públicas. A falta de fila gera falha sem envio. PROCESSED indica encaminhamento à fila do CRM, sem confirmar recebimento pelo Hub. Conferir também falhas do BullMQ.
 
 No Hub, aplicar as migrações 0009 e 0010 e configurar HUB_INSTAGRAM_DRAFTS=true para criar sugestões pendentes. A aprovação autoriza apenas cópia manual. Para pausar, manter o identificador da regra e desligar os interruptores de integração e de envio. Remover o identificador devolve a regra ao fluxo normal de mensagens. Nunca reativar entregas retidas sem revisão separada.
+
+## Demonstração semiautomática opcional
+
+Desligada por padrão. Requer HUB_INSTAGRAM_AUTO_DEMO=true no worker e no Hub, integração habilitada, conta, organização e regra BARBA197 correspondentes, DM ativa e INSTAGRAM_SEND_ENABLED=true. Este último interruptor é global. Conferir as demais regras ou isolar o worker antes de qualquer ativação. Não habilitar resposta pública ou retomada para esta campanha.
+
+Aceita BARBA197 ou Quero BARBA197, sem distinção de caixa, com espaços, ponto ou exclamação ao final. Outras frases com a palavra seguem para revisão. O worker confere o evento original e envia ao Hub um pedido assinado com requestDemo. Exige 204 e x-dabi-demo igual ao ID daquela interação. Se o Hub negar, falhar ou estiver desatualizado, não envia. O worker usa o modelo oficial e a reserva por comentário, sem resposta pública. Somente MessageDelivery confirma o resultado. Nunca reprocessar automaticamente resultados incertos.
+
+Não há leitura de mensagens do Direct nem atendimento de IA nesta etapa. A desativação conserva HUB_INSTAGRAM_AUTOMATION e desliga HUB_INSTAGRAM_AUTO_DEMO nos dois serviços.
