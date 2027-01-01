@@ -11,6 +11,7 @@ import { workerQueueOptions } from "./queue-options.js";
 const env = loadEnv();
 const deps: Deps = {
   prisma: createPrisma(),
+  reviewAutomationId: process.env.HUB_INSTAGRAM_AUTOMATION,
   env: { sendEnabled: env.INSTAGRAM_SEND_ENABLED === "true", resumeEnabled: env.INSTAGRAM_RESUME_PENDING_ENABLED === "true", publicReplyEnabled: env.INSTAGRAM_PUBLIC_REPLY_ENABLED === "true", graphVersion: env.META_GRAPH_VERSION, encryptionKey: env.TOKEN_ENCRYPTION_KEY },
   log: (m) => console.log(`[worker] ${m}`),
 };

@@ -728,3 +728,35 @@ it("uma falha da fila CRM não dispara nem interrompe a DM retida", async () => 
   expect(t.deliveries[0].status).toBe("HELD");
   expect(t.calls).toHaveLength(0);
 });
+
+describe("campanha reservada para aprovação no Hub", () => {
+  function review() {
+    const t = setup({ auto: { ...barberCampaign, publicReplyEnabled: true }, publicEnabled: true, sendEnabled: true });
+    t.deps.reviewAutomationId = "a1";
+    return t;
+  }
+  it("encaminha o comentário sem reservar DM ou resposta pública", async () => {
+    const t = review();
+    const calls: string[][] = [];
+    t.deps.enqueueInterest = async (...args) => { calls.push(args); };
+    await processCommentEvent(t.deps, job({ text: "Quero BARBA197!" }));
+    expect(calls).toEqual([["ev1", "a1", "org1", "ig1"]]);
+    expect(t.events.ev1.status).toBe("PROCESSED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+  it("propaga falha da fila para nova tentativa sem acionar a Meta", async () => {
+    const t = review();
+    t.deps.enqueueInterest = async () => { throw new Error("offline"); };
+    await expect(processCommentEvent(t.deps, job({ text: "BARBA197" }))).rejects.toThrow("offline");
+    expect(t.events.ev1.status).toBe("RECEIVED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+  it("não envia quando a fila está desligada ou quando a palavra é parcial", async () => {
+    const t = review();
+    await processCommentEvent(t.deps, job({ text: "BARBA197" }));
+    expect(t.events.ev1.status).toBe("FAILED");
+    await processCommentEvent(t.deps, job({ text: "BARBA1970" }));
+    expect(t.events.ev1.status).toBe("IGNORED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+});
