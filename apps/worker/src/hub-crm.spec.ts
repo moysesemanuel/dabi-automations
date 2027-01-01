@@ -14,7 +14,7 @@ function fixture(text = "Quero BARBA197!", account = "ig") {
       igAccountId: account, receivedAt: new Date(), providerEventKey: "comment:" + where.id,
       payload: { value: { id: where.id, text, media: { id: "media" }, from: { id: "visitor", username: "perfil_teste" } } },
     })) },
-    automation: { findFirst: vi.fn().mockResolvedValue({ keyword: "BARBA197", socialAccountId: "a" }) },
+    automation: { findFirst: vi.fn().mockResolvedValue({ keyword: "BARBA197", socialAccountId: "a", dmEnabled: true }) },
     idempotencyTombstone: { findUnique: vi.fn().mockResolvedValue(null) },
   };
   const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
@@ -60,4 +60,19 @@ describe("CRM de Barbearias", () => {
     send.mockResolvedValue(new Response("login"));
     await expect(run()).rejects.toThrow();
   });
+});
+
+it("exige confirmação do Hub para o mesmo comentário e confere o destinatário", async () => {
+  const { db, send } = fixture();
+  const target = { fromId: "visitor", mediaId: "media", commentId: "c1" };
+  const run = (expected = target) => deliverInterest(db as unknown as Parameters<typeof deliverInterest>[0], config, "c1", send, expected);
+  await run({ ...target, fromId: "other" });
+  expect(send).not.toHaveBeenCalled();
+  expect(await run()).toBe(false);
+  send.mockImplementation(async (_, options) => {
+    const body = JSON.parse(String(options?.body));
+    expect(body.requestDemo).toBe(true);
+    return new Response(null, { status: 204, headers: { "x-dabi-demo": body.interactionId } });
+  });
+  expect(await run()).toBe(true);
 });

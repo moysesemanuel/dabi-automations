@@ -1,3 +1,4 @@
+import { isDemoRequest } from "./demo-request.js";
 import { createHmac } from "node:crypto";
 import { Queue, Worker } from "bullmq";
 import { barberCampaign, normalizeKeyword } from "@dabi/contracts";
@@ -23,7 +24,9 @@ function opaqueId(c: Config, kind: string, id: string) {
   return [hex.slice(0,8), hex.slice(8,12), "8"+hex.slice(13,16), "a"+hex.slice(17,20), hex.slice(20,32)].join("-");
 }
 
-export async function deliverInterest(db: PrismaClient, c: Config, eventId: string, send = fetch) {
+type DemoTarget = { commentId: string; mediaId: string; fromId: string };
+
+export async function deliverInterest(db: PrismaClient, c: Config, eventId: string, send = fetch, target?: DemoTarget) {
   const hold = await db.retentionLease.findUnique({ where: { id: "restore-hold" } });
   if (hold?.owner) throw new Error("CRM suspenso");
   const event = await db.automationEvent.findUnique({ where: { id: eventId } });
@@ -32,19 +35,23 @@ export async function deliverInterest(db: PrismaClient, c: Config, eventId: stri
   const data = jobFromEventPayload(eventId, c.account, event.payload);
   if (!data?.fromId || data.fromId === c.account || event.providerEventKey !== "comment:" + data.commentId ||
       !new RegExp("(^|[^a-z0-9_])" + normalizeKeyword(barberCampaign.keyword) + "($|[^a-z0-9_])").test(normalizeKeyword(data.text))) return;
+  if (target && (target.commentId !== data.commentId || target.mediaId !== data.mediaId ||
+      target.fromId !== data.fromId || !isDemoRequest(data.text))) return;
   const rule = await db.automation.findFirst({
     where: { id: c.automation, organizationId: c.org, status: "ACTIVE",
       socialAccount: { organizationId: c.org, providerAccountId: c.account, provider: "INSTAGRAM" },
       media: { organizationId: c.org, providerMediaId: data.mediaId } },
-    select: { keyword: true, socialAccountId: true },
+    select: { keyword: true, socialAccountId: true, dmEnabled: true },
   });
-  if (!rule || normalizeKeyword(rule.keyword) !== normalizeKeyword(barberCampaign.keyword)
+  if (!rule || (target && !rule.dmEnabled) || normalizeKeyword(rule.keyword) !== normalizeKeyword(barberCampaign.keyword)
       || (event.socialAccountId && event.socialAccountId !== rule.socialAccountId)) return;
   if (await db.idempotencyTombstone.findUnique({ where: { commentId: data.commentId } })) return;
   const username = (event.payload as { value?: { from?: { username?: unknown } } })?.value?.from?.username;
+  const interactionId = opaqueId(c, "comment", data.commentId);
   const body = JSON.stringify({
+    ...(target ? { requestDemo: true } : {}),
     campaign: "sites_barbearias", leadId: opaqueId(c, "profile", data.fromId),
-    interactionId: opaqueId(c, "comment", data.commentId), receivedAt: event.receivedAt.toISOString(),
+    interactionId, receivedAt: event.receivedAt.toISOString(),
     username: typeof username === "string" && /^[a-zA-Z0-9_.]{1,30}$/.test(username) ? username : undefined,
   });
   const ts = String(Math.floor(Date.now()/1000));
@@ -52,6 +59,7 @@ export async function deliverInterest(db: PrismaClient, c: Config, eventId: stri
   const response = await send(c.endpoint, { method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
     headers: { "content-type": "application/json", "x-dabi-timestamp": ts, "x-dabi-signature": "v1=" + signature }, body });
   if (response.status !== 204) throw new Error("CRM não confirmou");
+  return !!target && response.headers.get("x-dabi-demo") === interactionId;
 }
 
 export function startCrm(db: PrismaClient, redis: string, env: NodeJS.ProcessEnv) {

@@ -728,3 +728,78 @@ it("uma falha da fila CRM não dispara nem interrompe a DM retida", async () => 
   expect(t.deliveries[0].status).toBe("HELD");
   expect(t.calls).toHaveLength(0);
 });
+
+describe("campanha reservada para aprovação no Hub", () => {
+  function review() {
+    const t = setup({ auto: { ...barberCampaign, publicReplyEnabled: true }, publicEnabled: true, sendEnabled: true });
+    t.deps.reviewAutomationId = "a1";
+    return t;
+  }
+  it("encaminha o comentário sem reservar DM ou resposta pública", async () => {
+    const t = review();
+    const calls: string[][] = [];
+    t.deps.enqueueInterest = async (...args) => { calls.push(args); };
+    await processCommentEvent(t.deps, job({ text: "Quero BARBA197!" }));
+    expect(calls).toEqual([["ev1", "a1", "org1", "ig1"]]);
+    expect(t.events.ev1.status).toBe("PROCESSED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+  it("propaga falha da fila para nova tentativa sem acionar a Meta", async () => {
+    const t = review();
+    t.deps.enqueueInterest = async () => { throw new Error("offline"); };
+    await expect(processCommentEvent(t.deps, job({ text: "BARBA197" }))).rejects.toThrow("offline");
+    expect(t.events.ev1.status).toBe("RECEIVED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+  it("não envia quando a fila está desligada ou quando a palavra é parcial", async () => {
+    const t = review();
+    await processCommentEvent(t.deps, job({ text: "BARBA197" }));
+    expect(t.events.ev1.status).toBe("FAILED");
+    await processCommentEvent(t.deps, job({ text: "BARBA1970" }));
+    expect(t.events.ev1.status).toBe("IGNORED");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+});
+
+describe("primeira demonstração no Direct", () => {
+  function demo() {
+    const t = setup({ auto: { ...barberCampaign, publicReplyEnabled: true, linkUrl: "https://example.test" },
+      publicEnabled: true, sendEnabled: true });
+    t.deps.reviewAutomationId = "a1";
+    t.deps.authorizeDemo = async () => true;
+    t.route(isoAgo(H), ok);
+    return t;
+  }
+  it("usa apenas a demonstração oficial e não repete o envio nem publica", async () => {
+    const t = demo();
+    const input = job({ text: "Quero BARBA197!" });
+    await processCommentEvent(t.deps, input);
+    await processCommentEvent(t.deps, input);
+    expect(t.deliveries[0].status).toBe("SENT");
+    const posts = t.calls.filter(c => c.url.includes("/messages"));
+    expect(posts).toHaveLength(1);
+    expect(posts[0].init.body).toContain(barberCampaign.linkUrl);
+    expect(posts[0].init.body).not.toContain("example.test");
+    expect(t.publicReplies).toHaveLength(0);
+  });
+  it("mantém dúvidas em revisão e não envia se o Hub negar ou falhar", async () => {
+    const t = demo();
+    let queued = 0;
+    t.deps.enqueueInterest = async () => { queued++; };
+    await processCommentEvent(t.deps, job({ text: "BARBA197 como faço para cancelar?" }));
+    expect(queued).toBe(1);
+    t.deps.authorizeDemo = async () => false;
+    await processCommentEvent(t.deps, job({ text: "barba197" }));
+    t.deps.authorizeDemo = async () => { throw Error("offline"); };
+    await expect(processCommentEvent(t.deps, job({ text: "barba197" }))).rejects.toThrow("offline");
+    expect([t.calls, t.deliveries, t.publicReplies]).toEqual([[], [], []]);
+  });
+  it("mantém a revisão se o envio global estiver desligado", async () => {
+    const t = demo();
+    t.deps.env.sendEnabled = false;
+    t.deps.authorizeDemo = async () => { throw Error("não deve consultar"); };
+    t.deps.enqueueInterest = async () => {};
+    await processCommentEvent(t.deps, job({ text: "BARBA197" }));
+    expect(t.calls).toHaveLength(0);
+  });
+});

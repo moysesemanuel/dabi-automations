@@ -1,4 +1,5 @@
-import { commentEventJobSchema, normalizeKeyword, validateReplyShape, classifyMetaError, flagsCredentialForReconnect, DEFAULT_BUTTON_TITLE, type CommentEventJob } from "@dabi/contracts";
+import { isDemoRequest } from "./demo-request.js";
+import { barberCampaign, commentEventJobSchema, normalizeKeyword, validateReplyShape, classifyMetaError, flagsCredentialForReconnect, DEFAULT_BUTTON_TITLE, type CommentEventJob } from "@dabi/contracts";
 import { decryptToken } from "@dabi/config";
 import { safeErrorText } from "./safe-error";
 import { claimReservation, cancelIfTombstoned, holdIfRestoreHold } from "./claim";
@@ -7,6 +8,8 @@ import { claimReservation, cancelIfTombstoned, holdIfRestoreHold } from "./claim
 export const REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface Deps {
+  reviewAutomationId?: string;
+  authorizeDemo?: (data: CommentEventJob, org: string) => Promise<boolean>;
   enqueueInterest?: (eventId: string, automationId: string, org: string, account: string) => Promise<void>;
   prisma: any;
   env: { sendEnabled: boolean; resumeEnabled?: boolean; publicReplyEnabled?: boolean; graphVersion: string; encryptionKey: string };
@@ -126,6 +129,29 @@ export async function processCommentEvent(deps: Deps, raw: unknown) {
     where: { socialAccountId: account.id, status: "ACTIVE", media: { providerMediaId: data.mediaId } },
   });
   const text = normalizeKeyword(data.text);
+  // A campanha reservada para revisão tem precedência sobre palavras que se sobrepõem.
+  // A primeira DM exige autorização do Hub para o comentário. Nunca publicar uma resposta.
+  const review = deps.reviewAutomationId && automations.find((a: any) => a.id === deps.reviewAutomationId);
+  const keyword = normalizeKeyword(barberCampaign.keyword);
+  if (review && (text.includes(keyword) || text.includes(normalizeKeyword(review.keyword)))) {
+    if (review.organizationId !== account.organizationId || normalizeKeyword(review.keyword) !== keyword)
+      return setEvent({ status: "FAILED", error: "configuração de revisão incompatível", ...owner });
+    if (!data.fromId || !new RegExp("(^|[^a-z0-9_])" + keyword + "($|[^a-z0-9_])").test(text))
+      return setEvent({ status: "IGNORED", error: "comentário fora da campanha de revisão", ...owner });
+    if (deps.authorizeDemo && env.sendEnabled && review.dmEnabled === true && isDemoRequest(data.text)) {
+      if (!await deps.authorizeDemo(data, account.organizationId))
+        return setEvent({ status: "IGNORED", error: "demonstração não autorizada", ...owner });
+      const match = { ...review, ...barberCampaign,
+        replyMessage: "Oi! Aqui está a demonstração do site para barbearias. Você pode testar o modelo e conferir o valor na página. Se tiver alguma dúvida, é só responder por aqui.",
+      };
+      const result = await runDm({ deps, data, account, match, setEvent });
+      if (result.kind === "stop") return result.result;
+      return setEvent({ status: "PROCESSED", error: null, ...owner });
+    }
+    if (!deps.enqueueInterest) return setEvent({ status: "FAILED", error: "fila de revisão indisponível", ...owner });
+    await deps.enqueueInterest(data.eventId, review.id, account.organizationId, account.providerAccountId);
+    return setEvent({ status: "PROCESSED", error: null, ...owner });
+  }
   const match = automations.find((a: any) => text.includes(normalizeKeyword(a.keyword)));
   if (!match) return setEvent({ status: "IGNORED", ...owner });
   if (match.organizationId !== account.organizationId) return setEvent({ status: "FAILED", error: "organização da automação difere da conta" });
